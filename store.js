@@ -352,7 +352,7 @@ window.Store = (() => {
       else if (w.length >= 2) { first = w[0]; middle = w.slice(1).join(' '); }
       const extra = [o.edu && `Bilimi: ${o.edu}`, o.status && o.status !== 'Tiri' && o.status !== 'Qaytıs bolǵan' && `Jaǵdayı: ${o.status}`].filter(Boolean).join('\n');
       const p = {
-        id: rid('p_'), first, last, middle, sex: o.sex, photo: o.photo ? `photos/${o.id}.webp` : '',
+        id: rid('p_'), first, last, middle, sex: o.sex, photo: o.photo ? `${o.id}.webp` : '',
         birth: dateFrom(o.dates || o.years, 0), dead: !!o.dead, death: o.dead ? dateFrom(o.dates || o.years, 1) : '',
         place: o.place || '', ruw: o.ruw || '', job: '', bio: o.bio || '', extra, fatherId: '', motherId: '', spouses: [], createdAt: Date.now(),
       };

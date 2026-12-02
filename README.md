@@ -9,15 +9,9 @@ Jańa adam qosıw (qádembe-qádem hám bir bette) · Foto arxiv · Tariyxıy wa
 Jeke profil · Sazlawlar · Habarlandırıwlar · Shejireni bólisiw · Qáwipsizlik · Tuwıslıqtı anıqlaw · Kóriw siltemesi
 
 ## Fayllar
-- `index.html` — kiriw noqatı, ashılıw animaciyası
-- `css/app.css` — dizayn sisteması (reńler, shriftler, komponentler, naǵıslar, mobil kórinis)
-- `js/orn.js` — milliy naǵıslar (romb emblema, krest tigis jolaqları, shańaraq nurları)
-- `js/store.js` — maǵlıwmat qatlamı (akkauntlar, shejireler, ruqsatlar, eksport, silteme)
-- `js/engine.js` — sáneler, shejire dúzilisi, tuwıslıqtı anıqlaw
-- `js/ui.js` — ulıwma komponentler (modal, forma, ikonkalar)
-- `js/pages1.js`, `js/pages2.js`, `js/pages3.js` — betler
-- `js/main.js` — marshrutlar, navigaciya, Telegram
-- `data/keljanov.js` + `photos/` — Anna Keljanovlar shejiresi (baslaw betinen júklenedi)
+Barlıq fayllar bir papkada (GitHub-qa júklew ańsat bolıwı ushın):
+`index.html`, `app.css`, `orn.js`, `store.js`, `engine.js`, `ui.js`, `pages1.js`, `pages2.js`, `pages3.js`, `main.js`,
+`keljanov.js` (Anna Keljanovlar shejiresi) hám adamlardıń súwretleri (`*.webp`).
 
 ## Maǵlıwmatlar qayerde saqlanadı
 Házirgi versiyada barlıq maǵlıwmat paydalanıwshınıń qurılmasında (brauzerdiń IndexedDB yadında) saqlanadı.
