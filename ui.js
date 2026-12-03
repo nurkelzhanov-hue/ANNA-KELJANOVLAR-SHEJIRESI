@@ -274,5 +274,24 @@ window.UI = (() => {
     const d = new Date(ts); return `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
   };
 
+
+  /* Parol maydanlarına «kóz» túymesi (hámme jerde avtomat) */
+  (function () {
+    const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.5 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+    const enhance = inp => {
+      if (inp.dataset.eye || inp.type !== 'password') return;
+      inp.dataset.eye = '1';
+      const wrap = document.createElement('span'); wrap.className = 'pw-wrap';
+      inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pw-eye'; b.setAttribute('aria-label', 'Paroldı kórsetiw'); b.innerHTML = EYE;
+      b.addEventListener('click', () => { const show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.innerHTML = show ? EYE_OFF : EYE; b.setAttribute('aria-label', show ? 'Paroldı jasırıw' : 'Paroldı kórsetiw'); inp.focus(); });
+      wrap.appendChild(b);
+    };
+    const scan = root => (root.querySelectorAll ? root.querySelectorAll('input[type=password]') : []).forEach(enhance);
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches && n.matches('input[type=password]')) enhance(n); else scan(n); } }))).observe(document.documentElement, { childList: true, subtree: true });
+    scan(document);
+  })();
+
   return { $, $$, h, frag, ic, icon, tg, inTG, tgv, hap, avatar, toast, modal, closeTop, hasModal, confirm, field, input, textarea, select, seg, toggle, dateField, personPicker, choosePerson, multiPicker, readImage, filePick, download, copy, norm, timeAgo };
 })();

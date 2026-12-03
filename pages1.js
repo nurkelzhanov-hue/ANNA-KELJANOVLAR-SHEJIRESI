@@ -49,7 +49,11 @@
       isReg ? fName : null, fEmail, fPass, isReg ? fPass2 : null, submit);
     const tgUser = UI.inTG && UI.tg.initData && UI.tg.initDataUnsafe && UI.tg.initDataUnsafe.user;
     const errBox = h('div', { style: { color: 'var(--danger)', minHeight: '18px', margin: '0 0 10px' } }, PAGES.authError || ''); PAGES.authError = '';
-    const forgot = h('button', { type: 'button', class: 'linkbtn', style: { margin: '-4px 0 12px', fontSize: '13px', background: 'none', border: 0, color: 'var(--gold)', cursor: 'pointer', textAlign: 'left' }, onclick: async () => { if (!Store.emailOk(email.value.trim())) return fEmail.setError('Aldın emailińizdi jazıń'); try { await Store.resetPassword(email.value); UI.toast('Parol tiklew hatı jiberildi'); } catch (e) { fEmail.setError(e.message); } } }, 'Parol umıttıńız ba?');
+    const forgot = h('button', { type: 'button', style: { margin: '-4px 0 12px', fontSize: '14px', background: 'none', border: 0, color: 'var(--gold)', cursor: 'pointer', textAlign: 'left', padding: 0 }, onclick: () => {
+      const em = UI.input({ type: 'email', value: email.value.trim(), placeholder: 'email@gmail.com', autocomplete: 'email' }); const fm = UI.field('Dizimnen ótken emailińiz', em);
+      UI.modal({ title: 'Parolıńızdı tiklew', body: h('div', { style: { display: 'grid', gap: '12px' } }, h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, 'Emailińizge jańa parol qoyıw ushın silteme jiberiledi. Hat kelmese «Spam» papkasın da tekseriń.'), fm),
+        actions: [{ label: 'Biykarlaw', kind: 'ghost', onClick: c => c() }, { label: 'Silteme jiberiw', kind: 'pri', onClick: async c => { fm.setError(''); try { await Store.resetPassword(em.value); c(); UI.toast('Hat jiberildi. Poshtańızdı tekseriń.'); } catch (e) { fm.setError(e.message); } } }] });
+    } }, 'Parol umıttıńız ba?');
     const card = h('div', { class: 'auth-card' },
       errBox,
       h('h2', null, isReg ? 'Dizimnen ótiw' : 'Xosh keldińiz'),
