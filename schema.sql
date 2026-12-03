@@ -218,14 +218,14 @@ $$;
 -- Ruqsat dizimi (iyesi/redaktor: hámmesi; qalǵanlar: tek óz bergenleri)
 create or replace function public.get_tree_access(p_tree text)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
-declare r text := tree_role(p_tree); full boolean;
+declare r text := tree_role(p_tree); is_full boolean;
 begin
   if r is null then return jsonb_build_object('members','[]'::jsonb,'grants','[]'::jsonb); end if;
-  full := r in ('owner','edit');
+  is_full := r in ('owner','edit');
   return jsonb_build_object(
-    'members', case when full then coalesce((select jsonb_agg(jsonb_build_object('key', key, 'role', role, 'addedAt', (extract(epoch from added_at)*1000)::bigint)) from tree_members where tree_id = p_tree), '[]') else '[]'::jsonb end,
+    'members', case when is_full then coalesce((select jsonb_agg(jsonb_build_object('key', key, 'role', role, 'addedAt', (extract(epoch from added_at)*1000)::bigint)) from tree_members where tree_id = p_tree), '[]') else '[]'::jsonb end,
     'grants', coalesce((select jsonb_agg(jsonb_build_object('personId', person_id, 'key', key, 'by', granted_by, 'mine', granted_by = auth.uid(), 'addedAt', (extract(epoch from added_at)*1000)::bigint))
-        from person_grants where tree_id = p_tree and (full or granted_by = auth.uid() or key = any(my_keys()))), '[]'));
+        from person_grants where tree_id = p_tree and (is_full or granted_by = auth.uid() or key = any(my_keys()))), '[]'));
 end $$;
 
 -- ---------- RPC: shejireni bólisiw (tek iyesi / admin / redaktor emes) ----------
