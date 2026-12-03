@@ -116,7 +116,7 @@
     const stat = (label, val, mini) => h('div', { class: 'card stat' }, h('div', { html: ORN.corner('br') }), h('small', null, label), h('b', null, String(val)), mini ? h('div', { class: 'mini' }, mini) : null);
     const stats = h('div', { class: 'grid g4', style: { marginTop: '18px' } },
       stat('Shańaraq aǵzaları', st.total, `${st.men} er · ${st.women} hayal`),
-      stat('Áwladlar', st.gens, 'joqarıdan tómenge'),
+      stat('Shańaraq perzentleri', st.gens, 'joqarıdan tómenge'),
       stat('Házir tiri', st.alive, st.dead ? `${st.dead} adam qaytıs bolǵan` : ''),
       stat('Foto arxiv', st.photos, `${st.events} waqıya · ${st.sources} derek`));
 
@@ -417,7 +417,7 @@
   /* ---------- Dizim kórinisi ---------- */
   function treeList({ t, F }) {
     const q = UI.input({ type: 'search', placeholder: 'Atı boyınsha izlew', class: 'inp grow' });
-    const kind = UI.select([['', 'Barlıq tuwıslıq túrleri'], ['blood', 'Áwladlar'], ['m', 'Áwlad (er)'], ['f', 'Áwlad (hayal)'], ['kelin', 'Kelinler'], ['kuyew', 'Kúyew balalar']], '');
+    const kind = UI.select([['', 'Barlıq tuwıslıq túrleri'], ['blood', 'Shańaraq perzentleri'], ['m', 'Shańaraq ulı'], ['f', 'Shańaraq qızı'], ['kelin', 'Kelinler'], ['kuyew', 'Kúyew balalar']], '');
     const life = UI.select([['', 'Hámmesi'], ['alive', 'Tiri'], ['dead', 'Qaytıs bolǵan']], '');
     const y1 = UI.input({ type: 'number', placeholder: 'Jıldan', style: { width: '110px' } }), y2 = UI.input({ type: 'number', placeholder: 'Jılǵa shekem', style: { width: '130px' } });
     const sort = UI.select([['gen', 'Áwlad boyınsha'], ['name', 'Atı boyınsha'], ['old', 'Úlkeninen'], ['young', 'Kishisinen']], 'gen');
@@ -439,14 +439,22 @@
       const depth = p => (F.meta[p.id] && F.meta[p.id].node.depth) || 99, by = p => ENG.yr(p.birth) || 9999;
       rows.sort(sort.value === 'name' ? (a, b) => FN(a).localeCompare(FN(b)) : sort.value === 'old' ? (a, b) => by(a) - by(b) : sort.value === 'young' ? (a, b) => by(b) - by(a) : (a, b) => depth(a) - depth(b) || by(a) - by(b));
       count.textContent = `${rows.length} adam`;
-      tbody.replaceChildren(...rows.map(p => {
+      let lastD = -1;
+      tbody.replaceChildren(...rows.flatMap(p => {
         const n = F.meta[p.id] && F.meta[p.id].node, father = t.people[p.fatherId], mother = t.people[p.motherId];
-        return h('tr', { onclick: () => { t._viewOnly ? PAGES.personModal(t, F, p.id) : (location.hash = '#/person/' + p.id); } },
+        const row = h('tr', { onclick: () => { t._viewOnly ? PAGES.personModal(t, F, p.id) : (location.hash = '#/person/' + p.id); } },
           h('td', null, h('div', { class: 'who' }, UI.avatar(p, 40, ENG.kindOf(t, F, p.id)), h('div', null, h('b', null, FN(p)), h('small', null, p.place || '')))),
           h('td', null, kindTag(t, F, p.id)),
           h('td', { class: 'hide-m' }, n ? `${n.depth}-áwlad` : '—'),
           h('td', { class: 'hide-m' }, ENG.years(p) || '—'),
           h('td', { class: 'hide-m' }, [father, mother].filter(Boolean).map(SN).join(', ') || '—'));
+        const d = n ? n.depth : 0; let hdr = null;
+        if (sort.value === 'gen' && d !== lastD) {
+          lastD = d;
+          const note = d === 1 ? ' · Eń ulken ata-babalar' : (d === F.maxDepth && d > 1 ? ' · Házirgi áwlad' : '');
+          hdr = h('tr', { class: 'gen-row' }, h('td', { colspan: 5 }, d ? `${d}-áwlad${note}` : 'Baylanıspaǵan adamlar'));
+        }
+        return hdr ? [hdr, row] : [row];
       }));
       if (!rows.length) tbody.append(h('tr', null, h('td', { colspan: 5 }, h('div', { class: 'empty', style: { padding: '28px' } }, 'Saylanǵan shártlerge sáykes adam tabılmadı'))));
     };
@@ -463,7 +471,7 @@
   PAGES.members = ({ t, F, can }) => {
     const q = UI.input({ type: 'search', placeholder: 'Izlew: atı, jeri, ruwı', class: 'inp grow' });
     const gen = UI.select([['', 'Barlıq áwladlar'], ...Array.from({ length: F.maxDepth }, (_, i) => [String(i + 1), `${i + 1}-áwlad`])], '');
-    const kind = UI.select([['', 'Barlıǵı'], ['m', 'Áwlad (er)'], ['f', 'Áwlad (hayal)'], ['kelin', 'Kelinler'], ['kuyew', 'Kúyew balalar']], '');
+    const kind = UI.select([['', 'Barlıǵı'], ['m', 'Shańaraq ulı'], ['f', 'Shańaraq qızı'], ['kelin', 'Kelinler'], ['kuyew', 'Kúyew balalar']], '');
     const life = UI.select([['', 'Tiri hám qaytıs bolǵan'], ['alive', 'Tiri'], ['dead', 'Qaytıs bolǵan']], '');
     const grid = h('div', { class: 'grid g4' }), count = h('span', { class: 'muted', style: { fontSize: '13px' } });
     const draw = () => {
@@ -592,6 +600,12 @@
       head('Tuwıslıq', 'Tuwıslıqtı anıqlaw', 'Shejiredegi eki adamnıń bir-birine kim bolatuǵının (atası, aǵası, jiyeni, kelini…) avtomat anıqlaydı.'),
       h('div', { class: 'card pad', style: { marginBottom: '16px' } }, h('div', { style: { display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: '10px', alignItems: 'end' } },
         UI.field('Kim ushın', pa), h('button', { class: 'ibtn', 'aria-label': 'Orınların almastırıw', html: ic('swap'), onclick: () => { location.hash = `#/kin?a=${b}&b=${a}`; } }), UI.field('Kim', pb))),
-      out);
+      out,
+      (() => {
+        const col = (title, rows) => h('div', null, h('h3', { style: { margin: '0 0 8px', fontFamily: 'var(--serif)', fontSize: '20px' } }, title),
+          h('div', { style: { display: 'grid', gap: '6px' } }, rows.map(([n, d], i) => h('div', { style: { display: 'grid', gridTemplateColumns: '28px 1fr', gap: '8px', alignItems: 'baseline' } },
+            h('span', { class: 'muted' }, (i + 1) + '.'), h('div', null, h('b', null, n), h('div', { class: 'muted', style: { fontSize: '13px' } }, d))))));
+        return h('div', { class: 'card pad', style: { marginTop: '16px' } }, h('div', { class: 'grid g2', style: { gap: '24px' } }, col('Ata-babalar', ENG.TERMS.up), col('Áwladlar', ENG.TERMS.down)));
+      })());
   };
 })();

@@ -64,14 +64,15 @@ window.ENG = (() => {
     // tamırlar: ata-anası joq, hám ata-anası bar adamǵa turmısqa shıqpaǵan
     const marriedIn = p => (p.spouses || []).some(id => P[id] && hasParents(P[id]));
     const roots = [];
-    const cand = list.filter(p => !hasParents(p)).sort((a, b) => (marriedIn(a) - marriedIn(b)) || ((a.sex === 'm' ? 0 : 1) - (b.sex === 'm' ? 0 : 1)) || byBirth(a, b));
+    // eń ulken (eń erte tuwılǵan) ata-baba birinshi, sonnan keyin kishileri
+    const cand = list.filter(p => !hasParents(p)).sort((a, b) => (marriedIn(a) - marriedIn(b)) || byBirth(a, b) || ((a.sex === 'm' ? 0 : 1) - (b.sex === 'm' ? 0 : 1)));
     cand.forEach(p => { if (!visited.has(p.id)) roots.push(node(p, null, 1)); });
     list.sort(byBirth).forEach(p => { if (!visited.has(p.id)) roots.push(node(p, null, 1)); });
     const maxDepth = order.reduce((a, n) => Math.max(a, n.depth), 0);
     return { roots, meta, order, maxDepth };
   }
   const kindOf = (t, F, id) => { const p = t.people[id], m = F.meta[id]; if (m && m.isSpouse) return p.sex === 'f' ? 'kelin' : 'kuyew'; return p.sex === 'f' ? 'f' : 'm'; };
-  const KIND_NAMES = { m: 'Áwlad (er)', f: 'Áwlad (hayal)', kelin: 'Kelin', kuyew: 'Kúyew bala' };
+  const KIND_NAMES = { m: 'Shańaraq ulı', f: 'Shańaraq qızı', kelin: 'Kelin', kuyew: 'Kúyew bala' };
 
   /* ---------- Tuwıslıq ---------- */
   function relate(t, F, aId, bId) {
@@ -120,19 +121,29 @@ window.ENG = (() => {
     return '';
   }
   const genitive = w => { const v = (w.match(/[aouıáeóúi]/g) || []).pop(); return w + ('aouı'.includes(v) ? 'nıń' : 'niń'); };
-  const LAY = ['aqlıǵı', 'shawlıǵı', 'quwlıǵı', 'jawlıǵı', 'bizliǵi', 'muzlıǵı'];
+  // Áwlad atamaları (perzent → aqlıq → shawlıq → quwlıq → jawlıq → shóbere → júbere)
+  const LAY = ['aqlıǵı', 'shawlıǵı', 'quwlıǵı', 'jawlıǵı', 'shóberesi', 'júberesi'];
+  // Ata-baba atamaları (áke → ata → arǵı ata → baba → túpkilikli ata → jeti ata → qara shańıraq iyesi)
+  const UP = [null, 'ákesi', 'atası', 'arǵı atası', 'babası', 'túpkilikli atası', 'jeti atası', 'qara shańıraq iyesi'];
+  const TERMS = {
+    up: [['Áke', 'Óz ákeńiz'], ['Ata', 'Ákeńizdiń ákesi'], ['Arǵı ata (yamasa úlken ata)', 'Atańızdıń ákesi'], ['Baba', 'Arǵı atańızdıń ákesi'],
+      ['Túpkilikli ata (yamasa tek)', 'Babańızdıń ákesi'], ['Jeti ata', 'Túpkilikli atańızdıń ákesi'], ['Qara shańıraq iyesi (yamasa úlken baba)', 'Jetinshi áwlad atańız']],
+    down: [['Perzent', 'Óz balańız (1-áwlad)'], ['Aqlıq', 'Balanıń balası (2-áwlad)'], ['Shawlıq', 'Aqlıqtıń balası (3-áwlad)'], ['Quwlıq', 'Shawlıqtıń balası (4-áwlad)'],
+      ['Jawlıq', 'Quwlıqtıń balası (5-áwlad)'], ['Shóbere (yamasa nemere)', 'Jawlıqtıń balası (6-áwlad)'], ['Júbere (yamasa tuwajat)', 'Shóbereniń balası (7-áwlad). Bunnan keyin ruwlas esaplanadı']],
+  };
   function term(t, F, st) {
     if (!st.length) return null;
     const S = st.map(s => s.t).join(','), to = t.people[st[st.length - 1].to];
     const fem = id => t.people[id].sex === 'f';
     if (S === 'sp' || S === 'up' || S === 'down' || S === 'sib') return word(t, F, st[0]);
     if (/^up(,up)+$/.test(S)) {
-      const mat = fem(st[0].to) ? 'nagashı ' : '';
-      if (st.length === 2) return mat + (to.sex === 'm' ? 'atası' : 'ájesi');
-      if (st.length === 3) return mat + (to.sex === 'm' ? 'babası' : 'úlken ájesi');
+      const n = st.length, mat = fem(st[0].to) ? 'nagashı ' : '';
+      if (to.sex === 'm') return n <= 7 ? mat + UP[n] : null;
+      if (n === 2) return mat + 'ájesi';
+      if (n === 3) return mat + 'úlken ájesi';
       return null;
     }
-    if (/^down(,down)+$/.test(S)) { const tt = LAY[st.length - 2]; if (!tt) return null; return st.length === 2 && fem(st[0].to) ? tt + ' (qızınan)' : tt; }
+    if (/^down(,down)+$/.test(S)) { const n = st.length; if (n > 7) return 'ruwlası'; const tt = LAY[n - 2]; return n === 2 && fem(st[0].to) ? tt + ' (qızınan)' : tt; }
     if (S === 'down,sp') return fem(st[0].to) ? 'kúyew balası' : 'kelini';
     if (S === 'sib,sp') { const o = isOlder(t, F, st[0].to, st[0].from); return fem(st[0].to) ? (o ? 'jezdesi' : 'kúyew balası') : (o ? 'jeńgesi' : 'kelini'); }
     if (S === 'sp,up') return to.sex === 'm' ? 'qayın atası' : 'qayın enesi';
@@ -166,5 +177,5 @@ window.ENG = (() => {
     };
   }
 
-  return { MONTHS, pd, fd, yr, years, ageOf, nextAnniv, dayWord, toDateInput, build, kindOf, KIND_NAMES, relText };
+  return { MONTHS, pd, fd, yr, years, ageOf, nextAnniv, dayWord, toDateInput, build, kindOf, KIND_NAMES, relText, TERMS };
 })();
