@@ -1,65 +1,22 @@
 /* =====================================================================
-   MAǴLÍWMAT QATLAMÍ
-   Házir: qurılmada (IndexedDB). Keyin server (Supabase/Firebase) qosılsa,
-   tek usı fayldaǵı funkciyalar almastırıladı — betler ózgermeydi.
+   MAǴLÍWMAT QATLAMÍ — Supabase (server). Barlıq akkauntlar, shejireler
+   hám ruqsatlar serverde saqlanadı; qorǵaw baza dárejesinde (RLS) isleydi.
+   Brauzerde tek waqtınshalıq nusqa (keš) turadı: shıqqanda tazalanadı.
    ===================================================================== */
 window.Store = (() => {
   'use strict';
-  const DBN = 'shejire', ST = 'kv';
-  let dbp = null, D = null, fallback = false;
-  const IMG = new Map();
+  const CFG = window.SHEJIRE_CONFIG || {};
+  const ADMIN_EMAIL = 'nurkelzhanov@gmail.com';   // tek kórsetiw ushın; haqıyqıy tekseriw serverde
+  const configured = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase);
+  let sb = null, loadError = '', isAdminFlag = false, recovery = /type=recovery/.test(location.hash);
+  let IMG = new Map(), synced = {}, syncedProfile = '', pushQ = {};
   const listeners = new Set();
-
-  /* ---------- IndexedDB ---------- */
-  function idb() {
-    return dbp || (dbp = new Promise((res, rej) => {
-      const r = indexedDB.open(DBN, 1);
-      r.onupgradeneeded = () => r.result.createObjectStore(ST);
-      r.onsuccess = () => res(r.result);
-      r.onerror = () => rej(r.error);
-    }));
-  }
-  const tx = async (mode, fn) => { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction(ST, mode); const q = fn(t.objectStore(ST)); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); };
-  const kget = k => tx('readonly', s => s.get(k));
-  const kset = (k, v) => tx('readwrite', s => s.put(v, k));
-  const kdel = k => tx('readwrite', s => s.delete(k));
-  const kkeys = () => tx('readonly', s => s.getAllKeys());
-
   const rid = (p = '') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const blank = () => ({ v: 1, users: {}, trees: {}, notifs: {}, session: null, prefs: {} });
+  const blank = () => ({ v: 2, users: {}, trees: {}, notifs: {}, session: null, prefs: {} });
+  let D = blank();
+  const errMsg = e => (e && (e.message || e.error_description || e.msg)) || String(e);
 
-  async function load() {
-    try {
-      D = (await kget('db')) || blank();
-      const keys = await kkeys();
-      await Promise.all(keys.filter(k => String(k).startsWith('img:')).map(async k => IMG.set(k.slice(4), await kget(k))));
-    } catch (e) {
-      fallback = true;
-      try { D = JSON.parse(localStorage.getItem('shejire.db') || 'null') || blank(); } catch (_) { D = blank(); }
-    }
-    return D;
-  }
-  let saveT = null;
-  function save() { clearTimeout(saveT); saveT = setTimeout(flush, 200); listeners.forEach(f => f()); }
-  async function flush() {
-    try {
-      if (fallback) localStorage.setItem('shejire.db', JSON.stringify(D));
-      else await kset('db', D);
-    } catch (e) { window.UI && UI.toast('Saqlaw múmkin bolmadı: qurılma yadı tolı bolıwı múmkin', 'err'); }
-  }
-  const onChange = f => { listeners.add(f); return () => listeners.delete(f); };
-
-  /* ---------- Súwretler ---------- */
-  async function putImg(dataUrl) {
-    const id = rid('im_');
-    IMG.set(id, dataUrl);
-    try { if (fallback) throw 0; await kset('img:' + id, dataUrl); } catch (_) { /* localStorage-ge súwret sıymaydı: tek yadta */ }
-    return id;
-  }
-  async function delImg(id) { if (!id || !String(id).startsWith('im_')) return; IMG.delete(id); try { await kdel('img:' + id); } catch (_) {} }
-  const imgSrc = ref => !ref ? null : String(ref).startsWith('im_') ? (IMG.get(ref) || null) : ref;
-
-  /* ---------- Parol (PBKDF2) ---------- */
+  /* ---------- Parol (PIN ushın, qurılmada) ---------- */
   async function hashPass(pass, salt) {
     if (!(window.crypto && crypto.subtle)) throw new Error('Qáwipsiz baylanıs (https) kerek');
     const enc = new TextEncoder();
@@ -69,77 +26,206 @@ window.Store = (() => {
   }
   const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 
+  /* ---------- Serverden júklew ---------- */
+  const userFrom = p => {
+    const m = p.meta || {};
+    return { id: p.id, name: p.name, email: p.email || '', tg: p.tg_id ? { id: p.tg_id, username: p.tg_username || '' } : undefined,
+      avatar: m.avatar || '', pin: m.pin, pinSalt: m.pinSalt, sessions: m.sessions || [], passChangedAt: m.passChangedAt,
+      createdAt: Date.parse(p.created_at), lastLogin: p.last_login ? Date.parse(p.last_login) : null, hash: !!p.email };
+  };
+  const profilePayload = u => ({ name: u.name, prefs: D.prefs[u.id] || {}, last_login: u.lastLogin ? new Date(u.lastLogin).toISOString() : null,
+    meta: { avatar: u.avatar || '', pin: u.pin || null, pinSalt: u.pinSalt || null, sessions: u.sessions || [], passChangedAt: u.passChangedAt || null } });
+  const EXCL = new Set(['id', 'ownerId', 'createdAt', 'updatedAt', 'members', 'grants', 'name']);
+  const treeData = t => { const o = {}; Object.keys(t).forEach(k => { if (!EXCL.has(k) && k[0] !== '_') o[k] = t[k]; }); return o; };
+  const treeSig = t => JSON.stringify([t.name, treeData(t)]);
+
+  function addTreeRow(r) {
+    const t = Object.assign({ people: {}, photos: [], events: [], sources: [], log: [], privacy: 'private', link: null }, r.data || {},
+      { id: r.id, name: r.name, ownerId: r.owner_id, createdAt: Date.parse(r.created_at), updatedAt: Date.parse(r.updated_at), members: [], grants: [], _role: r.role, _myPersons: r.my_persons || [] });
+    D.trees[t.id] = t; synced[t.id] = treeSig(t); return t;
+  }
+  async function loadImages(treeIds) {
+    const u = me(); const q = [];
+    q.push(sb.from('images').select('id,data').is('tree_id', null).eq('owner_id', u.id));
+    if (treeIds.length) q.push(sb.from('images').select('id,data').in('tree_id', treeIds));
+    for (const r of await Promise.all(q)) (r.data || []).forEach(i => IMG.set(i.id, i.data));
+  }
+  async function hydrate(session) {
+    const uid = session.user.id;
+    const { data: p, error } = await sb.from('profiles').select('*').eq('id', uid).single();
+    if (error || !p) throw new Error('Profil tabılmadı');
+    if (p.blocked) { await sb.auth.signOut(); throw new Error('Akkauntıńız admin tárepinen bloklanǵan'); }
+    D = blank(); IMG = new Map(); synced = {}; pushQ = {};
+    const u = userFrom(p); D.users[uid] = u; D.prefs[uid] = p.prefs || {}; D.session = { uid, at: Date.now() };
+    syncedProfile = JSON.stringify(profilePayload(u));
+    const [tr, nt, ad] = await Promise.all([sb.rpc('get_my_trees'), sb.from('notifs').select('*').order('created_at', { ascending: false }).limit(100), sb.rpc('is_admin')]);
+    isAdminFlag = ad.data === true;
+    (tr.data || []).forEach(addTreeRow);
+    D.notifs[uid] = (nt.data || []).map(r => Object.assign({}, r.data, { id: r.id, read: r.read, at: r.data.at || Date.parse(r.created_at) }));
+    await loadImages(Object.keys(D.trees));
+  }
+  async function load() {
+    if (!configured) return D;
+    sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'shejire.auth' } });
+    sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') recovery = true; if (ev === 'SIGNED_OUT' && D.session) { D = blank(); location.reload(); } });
+    const { data } = await sb.auth.getSession();
+    if (data.session) { try { await hydrate(data.session); } catch (e) { loadError = errMsg(e); D = blank(); } }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else refresh(); });
+    return D;
+  }
+
+  /* ---------- Saqlaw (serverge) ---------- */
+  const writable = t => !t._viewOnly && ['owner', 'edit', 'add'].includes(roleIn(t));
+  let saveT = null, flushing = false, pending = false, lastErrAt = 0;
+  function save() { clearTimeout(saveT); saveT = setTimeout(flush, 700); listeners.forEach(f => f()); }
+  function pushTree(t) {
+    const run = async () => {
+      const s = treeSig(t); if (synced[t.id] === s) return;
+      const pl = { name: t.name, data: treeData(t), updated_at: new Date().toISOString() };
+      if (synced[t.id] === undefined) { const { error } = await sb.from('trees').insert(Object.assign({ id: t.id, owner_id: t.ownerId }, pl)); if (error) throw error; }
+      else { const { error } = await sb.from('trees').update(pl).eq('id', t.id); if (error) throw error; }
+      synced[t.id] = s;
+    };
+    const q = (pushQ[t.id] || Promise.resolve()).then(run); pushQ[t.id] = q.catch(() => {}); return q;
+  }
+  async function flush() {
+    if (!sb || !D.session) return;
+    if (flushing) { pending = true; return; }
+    flushing = true;
+    try {
+      const u = me(); if (!u) return;
+      const ps = JSON.stringify(profilePayload(u));
+      if (ps !== syncedProfile) { const { error } = await sb.from('profiles').update(profilePayload(u)).eq('id', u.id); if (error) throw error; syncedProfile = ps; }
+      for (const t of Object.values(D.trees)) if (writable(t)) await pushTree(t);
+    } catch (e) { if (Date.now() - lastErrAt > 5000) { lastErrAt = Date.now(); window.UI && UI.toast('Serverge saqlanbadı: ' + errMsg(e), 'err'); } }
+    finally { flushing = false; if (pending) { pending = false; save(); } }
+  }
+  const onChange = f => { listeners.add(f); return () => listeners.delete(f); };
+  async function refresh() {
+    if (!sb || !D.session || flushing) return false;
+    for (const t of Object.values(D.trees)) if (writable(t) && synced[t.id] !== treeSig(t)) return false; // saqlanbaǵan ózgeris bar
+    const { data, error } = await sb.rpc('get_my_trees'); if (error || !data) return false;
+    let changed = false; const ids = new Set(data.map(r => r.id));
+    for (const r of data) { const old = D.trees[r.id]; if (!old || synced[r.id] !== JSON.stringify([r.name, (() => { const x = addTreeRowDry(r); return treeData(x); })()]) || old._role !== r.role) { addTreeRow(r); changed = true; } }
+    for (const id of Object.keys(D.trees)) if (!ids.has(id) && !(isAdminFlag && D.trees[id]._opened)) { delete D.trees[id]; delete synced[id]; changed = true; }
+    if (changed) { await loadImages(Object.keys(D.trees)); listeners.forEach(f => f()); }
+    return changed;
+  }
+  function addTreeRowDry(r) { return Object.assign({ people: {}, photos: [], events: [], sources: [], log: [], privacy: 'private', link: null }, r.data || {}); }
+
+  /* ---------- Súwretler ---------- */
+  async function putImg(dataUrl, treeId) {
+    const id = rid('im_'), u = me(); IMG.set(id, dataUrl);
+    try {
+      const t = treeId && D.trees[treeId];
+      if (t && writable(t)) await pushTree(t);
+      const { error } = await sb.from('images').insert({ id, tree_id: treeId || null, owner_id: u.id, data: dataUrl });
+      if (error) throw error;
+    } catch (e) { IMG.delete(id); throw new Error('Súwret saqlanbadı: ' + errMsg(e)); }
+    return id;
+  }
+  async function delImg(id) { if (!id || !String(id).startsWith('im_')) return; IMG.delete(id); try { await sb.from('images').delete().eq('id', id); } catch (_) {} }
+  const imgSrc = ref => !ref ? null : String(ref).startsWith('im_') ? (IMG.get(ref) || null) : ref;
+
   /* ---------- Akkaunt ---------- */
   const me = () => D.session && D.users[D.session.uid] || null;
-  function startSession(uid, method) {
-    D.session = { uid, at: Date.now(), method };
-    const u = D.users[uid]; u.lastLogin = Date.now();
+  function startSession(method) {
+    const u = me(); u.lastLogin = Date.now();
     (u.sessions = u.sessions || []).unshift({ at: Date.now(), method, ua: navigator.userAgent.slice(0, 120) });
-    u.sessions.length = Math.min(u.sessions.length, 10);
-    save();
+    u.sessions.length = Math.min(u.sessions.length, 10); save();
   }
+  const mapAuthErr = e => {
+    const m = errMsg(e);
+    if (/invalid login/i.test(m)) return 'Email yamasa parol qáte';
+    if (/not confirmed/i.test(m)) return 'Email tastıyıqlanbaǵan: poshtańızdaǵı hattaǵı siltemeni basıń';
+    if (/already registered|already been registered/i.test(m)) return 'Bul email menen akkaunt burınnan bar';
+    if (/rate limit|too many/i.test(m)) return 'Kóp urınıs boldı, birazdan keyin qaytalań';
+    if (/password/i.test(m) && /least|short|weak/i.test(m)) return 'Parol keminde 8 belgiden turıwı kerek';
+    return m;
+  };
+  const needCfg = () => { if (!sb) throw new Error('Server sazlanbaǵan (config.js)'); };
   async function register({ name, email, pass }) {
-    email = (email || '').trim().toLowerCase(); name = (name || '').trim();
+    needCfg(); email = (email || '').trim().toLowerCase(); name = (name || '').trim();
     if (!name) throw new Error('Atıńızdı jazıń');
     if (!emailOk(email)) throw new Error('Email nadurıs jazılǵan');
     if ((pass || '').length < 8) throw new Error('Parol keminde 8 belgiden turıwı kerek');
-    if (Object.values(D.users).some(u => u.email === email)) throw new Error('Bul email menen akkaunt burınnan bar');
-    const salt = rid('s_'), id = rid('u_');
-    D.users[id] = { id, name, email, salt, hash: await hashPass(pass, salt), createdAt: Date.now() };
-    startSession(id, 'email');
-    notify(id, { kind: 'sys', title: 'SHEJIRE platformasına xosh keldińiz!', text: 'Birinshi shejireńizdi dúziwden baslań.' });
-    return D.users[id];
+    const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { name }, emailRedirectTo: location.origin + location.pathname } });
+    if (error) throw new Error(mapAuthErr(error));
+    if (!data.session) return { needsConfirm: true };
+    await hydrate(data.session); startSession('email'); return { user: me() };
   }
   async function login({ email, pass }) {
-    email = (email || '').trim().toLowerCase();
-    const u = Object.values(D.users).find(x => x.email === email);
-    if (!u || !u.hash || (await hashPass(pass || '', u.salt)) !== u.hash) throw new Error('Email yamasa parol qáte');
-    startSession(u.id, 'email');
-    return u;
+    needCfg(); email = (email || '').trim().toLowerCase();
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pass || '' });
+    if (error) throw new Error(mapAuthErr(error));
+    await hydrate(data.session); startSession('email'); return me();
   }
-  function tgLogin(tu) {
-    if (!tu || !tu.id) throw new Error('Telegram maǵlıwmatı tabılmadı');
-    let u = Object.values(D.users).find(x => x.tg && String(x.tg.id) === String(tu.id));
-    if (!u) {
-      const id = rid('u_');
-      u = D.users[id] = { id, name: [tu.first_name, tu.last_name].filter(Boolean).join(' ') || 'Telegram paydalanıwshısı', email: '', tg: { id: tu.id, username: tu.username || '' }, createdAt: Date.now() };
-      notify(id, { kind: 'sys', title: 'SHEJIRE platformasına xosh keldińiz!', text: 'Telegram arqalı kirdińiz. Birinshi shejireńizdi dúziń.' });
-    } else if (tu.username) u.tg.username = tu.username;
-    startSession(u.id, 'telegram');
-    return u;
+  async function callTg(body) {
+    const { data, error } = await sb.functions.invoke(CFG.TG_FUNCTION || 'tg-auth', { body });
+    if (error) { let m = errMsg(error); try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
+    if (data && data.error) throw new Error(data.error);
+    return data;
   }
-  function logout() { D.session = null; save(); }
+  async function tgLogin(initData) {
+    needCfg(); if (!initData) throw new Error('Telegram maǵlıwmatı tabılmadı');
+    const { token_hash } = await callTg({ initData });
+    const { data, error } = await sb.auth.verifyOtp({ token_hash, type: 'magiclink' });
+    if (error) throw new Error(mapAuthErr(error));
+    await hydrate(data.session); localStorage.removeItem('shejire.noauto'); startSession('telegram'); return me();
+  }
+  async function linkTelegram(initData) {
+    await callTg({ initData, link: true });
+    const { data } = await sb.auth.getSession(); await hydrate(data.session);
+  }
+  async function logout() {
+    try { await flush(); } catch (_) {}
+    try { if (sb) await sb.auth.signOut(); } catch (_) {}
+    try { localStorage.setItem('shejire.noauto', '1'); } catch (_) {}
+    D = blank(); IMG = new Map(); synced = {}; pushQ = {}; isAdminFlag = false; syncedProfile = '';
+  }
   async function changePass(oldP, newP) {
     const u = me();
-    if (u.hash && (await hashPass(oldP || '', u.salt)) !== u.hash) throw new Error('Házirgi parol qáte');
     if ((newP || '').length < 8) throw new Error('Jańa parol keminde 8 belgiden turıwı kerek');
-    u.salt = rid('s_'); u.hash = await hashPass(newP, u.salt); u.passChangedAt = Date.now(); save();
+    if (u.email) { const { error } = await sb.auth.signInWithPassword({ email: u.email, password: oldP || '' }); if (error) throw new Error('Házirgi parol qáte'); }
+    const { error } = await sb.auth.updateUser({ password: newP }); if (error) throw new Error(mapAuthErr(error));
+    u.passChangedAt = Date.now(); save();
+  }
+  async function setNewPass(newP) {
+    if ((newP || '').length < 8) throw new Error('Parol keminde 8 belgiden turıwı kerek');
+    const { error } = await sb.auth.updateUser({ password: newP }); if (error) throw new Error(mapAuthErr(error)); recovery = false;
+  }
+  async function resetPassword(email) {
+    needCfg(); email = (email || '').trim().toLowerCase(); if (!emailOk(email)) throw new Error('Email nadurıs jazılǵan');
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw new Error(mapAuthErr(error));
   }
   async function setEmail(email, pass) {
-    const u = me(); email = (email || '').trim().toLowerCase();
+    email = (email || '').trim().toLowerCase();
     if (!emailOk(email)) throw new Error('Email nadurıs jazılǵan');
-    if (Object.values(D.users).some(x => x.email === email && x.id !== u.id)) throw new Error('Bul email basqa akkauntta bar');
-    if (!u.hash) { if ((pass || '').length < 8) throw new Error('Parol keminde 8 belgiden turıwı kerek'); u.salt = rid('s_'); u.hash = await hashPass(pass, u.salt); }
-    u.email = email; save();
+    if ((pass || '').length < 8) throw new Error('Parol keminde 8 belgiden turıwı kerek');
+    const { error } = await sb.auth.updateUser({ email, password: pass }, { emailRedirectTo: location.origin + location.pathname });
+    if (error) throw new Error(mapAuthErr(error));
+    return { pending: true };
   }
   function updateMe(patch) { Object.assign(me(), patch); save(); }
   async function deleteAccount() {
-    const u = me(); if (!u) return;
-    for (const t of Object.values(D.trees)) if (t.ownerId === u.id) await deleteTree(t.id, true);
-    delete D.users[u.id]; delete D.notifs[u.id]; delete D.prefs[u.id]; D.session = null; save();
+    const { error } = await sb.rpc('delete_my_account'); if (error) throw new Error(errMsg(error));
+    await logout();
   }
+  const isAdmin = () => isAdminFlag;
+  const recovering = () => recovery;
 
-  /* ---------- Sazlawlar (paydalanıwshı boyınsha) ---------- */
+  /* ---------- Sazlawlar ---------- */
   const pref = (k, d) => { const u = me(); const p = u && D.prefs[u.id]; return p && k in p ? p[k] : d; };
   const setPref = (k, v) => { const u = me(); if (!u) return; (D.prefs[u.id] = D.prefs[u.id] || {})[k] = v; save(); };
 
   /* ---------- PIN qulıp ---------- */
-  async function setPin(pin) { const u = me(); if (!pin) { delete u.pin; save(); return; } u.pinSalt = rid('p_'); u.pin = await hashPass(pin, u.pinSalt); save(); }
+  async function setPin(pin) { const u = me(); if (!pin) { delete u.pin; delete u.pinSalt; save(); return; } u.pinSalt = rid('p_'); u.pin = await hashPass(pin, u.pinSalt); save(); }
   async function checkPin(pin) { const u = me(); return !!u && !!u.pin && (await hashPass(pin, u.pinSalt)) === u.pin; }
 
   /* ---------- Shejireler hám ruqsatlar ---------- */
-  const ROLES = { owner: 4, edit: 3, add: 2, view: 1 };
-  const ROLE_NAMES = { owner: 'Iyesi', edit: 'Redaktor', add: 'Qosıwshı', view: 'Kóriwshi' };
+  // self = tek óz kartochkasın ózgertiwshi (kórip aladı, qosa/óshire almaydı)
+  const ROLES = { owner: 4, edit: 3, add: 2, view: 1, self: 1 };
+  const ROLE_NAMES = { owner: 'Iyesi', edit: 'Redaktor', add: 'Qosıwshı', view: 'Kóriwshi', self: 'Óz maǵlıwmatın kirgiziwshi' };
   function memberKey(raw) {
     raw = (raw || '').trim().toLowerCase();
     if (!raw) return '';
@@ -150,12 +236,12 @@ window.Store = (() => {
   function roleIn(t, u = me()) {
     if (!t || !u) return null;
     if (t._viewOnly) return 'view';
+    if (isAdminFlag) return 'owner';
     if (t.ownerId === u.id) return 'owner';
-    const keys = [u.email, u.tg && u.tg.username && '@' + u.tg.username.toLowerCase(), u.tg && 'tg:' + u.tg.id].filter(Boolean);
-    const m = (t.members || []).find(x => keys.includes(x.key));
-    return m ? m.role : null;
+    return t._role || null;
   }
   const can = (t, need) => (ROLES[roleIn(t)] || 0) >= ROLES[need];
+  const canEditPerson = (t, pid) => !!t && (can(t, 'edit') || (!!roleIn(t) && (t._myPersons || []).includes(pid)));
   const myTrees = () => { const u = me(); return u ? Object.values(D.trees).filter(t => roleIn(t, u)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)) : []; };
   let viewTree = null;
   function activeTree() {
@@ -167,16 +253,17 @@ window.Store = (() => {
   const setViewTree = t => { viewTree = t; };
   function createTree(name) {
     const u = me(), id = rid('t_');
-    D.trees[id] = { id, name: (name || '').trim() || 'Meniń shejirem', ownerId: u.id, createdAt: Date.now(), updatedAt: Date.now(), privacy: 'private', members: [], people: {}, photos: [], events: [], sources: [], log: [], link: null };
+    D.trees[id] = { id, name: (name || '').trim() || 'Meniń shejirem', ownerId: u.id, createdAt: Date.now(), updatedAt: Date.now(), privacy: 'private', members: [], grants: [], people: {}, photos: [], events: [], sources: [], log: [], link: null };
     log(D.trees[id], 'Shejire dúzildi', D.trees[id].name);
     setActive(id); save();
     return D.trees[id];
   }
   async function deleteTree(id, silent) {
     const t = D.trees[id]; if (!t) return;
+    if (synced[id] !== undefined) { const { error } = await sb.from('trees').delete().eq('id', id); if (error) throw new Error(errMsg(error)); }
     const imgs = [...Object.values(t.people).map(p => p.photo), ...t.photos.map(p => p.img)];
-    for (const i of imgs) await delImg(i);
-    delete D.trees[id];
+    imgs.forEach(i => IMG.delete(i));
+    delete D.trees[id]; delete synced[id];
     if (!silent) save();
   }
   function touch(t) { t.updatedAt = Date.now(); save(); }
@@ -243,37 +330,75 @@ window.Store = (() => {
   }
 
   /* ---------- Habarlandırıwlar ---------- */
-  function notify(uid, n) {
+  function notify(uid, n) { // tek usı akkauntqa (basqa adamlarǵa habardı server jiberedi)
     (D.notifs[uid] = D.notifs[uid] || []).unshift(Object.assign({ id: rid('n_'), at: Date.now(), read: false }, n));
-    if (D.notifs[uid].length > 200) D.notifs[uid].length = 200;
-    save();
   }
   const notifs = () => { const u = me(); return u ? (D.notifs[u.id] || []) : []; };
   const readSet = () => new Set(pref('readAuto', []));
+  const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(s);
   function markRead(ids) {
     const u = me(); if (!u) return;
-    (D.notifs[u.id] || []).forEach(n => { if (!ids || ids.includes(n.id)) n.read = true; });
-    const rs = readSet(); (ids || []).forEach(i => rs.add(i));
+    const srv = [];
+    (D.notifs[u.id] || []).forEach(n => { if (!ids || ids.includes(n.id)) { n.read = true; if (isUuid(n.id)) srv.push(n.id); } });
+    if (srv.length) sb.from('notifs').update({ read: true }).in('id', srv).then(() => {});
+    const rs = readSet(); (ids || []).forEach(i => { if (!isUuid(i)) rs.add(i); });
     setPref('readAuto', [...rs].slice(-500)); save();
   }
 
-  /* ---------- Bólisiw ---------- */
-  function setMember(t, key, role) {
-    key = memberKey(key); if (!key) throw new Error('Email, @username yamasa Telegram ID jazıń');
-    t.members = t.members || [];
-    const ex = t.members.find(m => m.key === key);
-    if (ex) ex.role = role; else t.members.push({ key, role, addedAt: Date.now() });
-    log(t, 'Ruqsat berildi', `${key} — ${ROLE_NAMES[role]}`);
-    const target = Object.values(D.users).find(u => u.email === key || (u.tg && ('@' + (u.tg.username || '').toLowerCase() === key || 'tg:' + u.tg.id === key)));
-    if (target) notify(target.id, { kind: 'share', title: `«${t.name}» shejiresine ruqsat berildi`, text: `Sizdiń ruqsatıńız: ${ROLE_NAMES[role]}`, tree: t.id });
-    touch(t);
+  /* ---------- Bólisiw hám ruqsatlar (server arqalı) ---------- */
+  async function loadAccess(t) {
+    const { data, error } = await sb.rpc('get_tree_access', { p_tree: t.id });
+    if (error) throw new Error(errMsg(error));
+    t.members = data.members || []; t.grants = data.grants || []; return t;
   }
-  function removeMember(t, key) { t.members = (t.members || []).filter(m => m.key !== key); log(t, 'Ruqsat alıp taslandı', key); touch(t); }
+  async function shareTree(t, key, role) {
+    if (!(key || '').trim()) throw new Error('Email, @username yamasa Telegram ID jazıń');
+    await flush(); const { error } = await sb.rpc('share_tree', { p_tree: t.id, p_key: key, p_role: role });
+    if (error) throw new Error(errMsg(error)); log(t, 'Ruqsat berildi', `${memberKey(key)} — ${ROLE_NAMES[role]}`); touch(t); await loadAccess(t);
+  }
+  async function unshareTree(t, key) {
+    const { error } = await sb.rpc('unshare_tree', { p_tree: t.id, p_key: key }); if (error) throw new Error(errMsg(error));
+    log(t, 'Ruqsat alıp taslandı', key); touch(t); await loadAccess(t);
+  }
+  async function setPersonAccess(t, personId, key, on) {
+    if (on && !(key || '').trim()) throw new Error('Email, @username yamasa Telegram ID jazıń');
+    await flush(); const { error } = await sb.rpc('set_person_access', { p_tree: t.id, p_person: personId, p_key: key, p_on: on });
+    if (error) throw new Error(errMsg(error));
+    if (writable(t)) { log(t, on ? 'Kartochkaǵa ruqsat berildi' : 'Kartochkadan ruqsat alındı', `${shortName(t.people[personId])} — ${memberKey(key)}`); touch(t); }
+    await loadAccess(t);
+  }
+  // Tek óz kartochkasın ózgertiw (server tek ruqsat etilgen maydanlardı qabıllaydı)
+  async function updateOwnPerson(t, personId, patch) {
+    await flush();
+    const { data, error } = await sb.rpc('update_own_person', { p_tree: t.id, p_person: personId, p_patch: patch });
+    if (error) throw new Error(errMsg(error));
+    t.people[personId] = Object.assign(t.people[personId] || {}, data); t.updatedAt = Date.now();
+    if (synced[t.id] !== undefined) synced[t.id] = treeSig(t);
+    listeners.forEach(f => f()); return t.people[personId];
+  }
+
+  /* ---------- Admin ---------- */
+  const rpc = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw new Error(errMsg(error)); return data; };
+  const admin = {
+    overview: () => rpc('admin_overview'),
+    setBlocked: (uid, b) => rpc('admin_set_blocked', { p_user: uid, p_blocked: b }),
+    deleteUser: uid => rpc('admin_delete_user', { p_user: uid }),
+    setOwner: (tid, uid) => rpc('admin_set_owner', { p_tree: tid, p_user: uid }),
+    async openTree(id) {
+      if (!D.trees[id]) {
+        const { data, error } = await sb.from('trees').select('*').eq('id', id).single(); if (error) throw new Error(errMsg(error));
+        const t = addTreeRow(Object.assign({ role: 'owner', my_persons: [] }, data)); t._opened = true;
+        const r = await sb.from('images').select('id,data').eq('tree_id', id); (r.data || []).forEach(i => IMG.set(i.id, i.data));
+      }
+      setActive(id); return D.trees[id];
+    },
+    async deleteTree(id) { const { error } = await sb.from('trees').delete().eq('id', id); if (error) throw new Error(errMsg(error)); delete D.trees[id]; delete synced[id]; },
+  };
 
   /* ---------- Eksport / import ---------- */
   function exportTree(t, { images = true } = {}) {
     const clone = JSON.parse(JSON.stringify(t));
-    delete clone._viewOnly;
+    ['_viewOnly', '_role', '_myPersons', '_opened', 'grants'].forEach(k => delete clone[k]);
     const imgs = {};
     if (images) {
       Object.values(clone.people).forEach(p => { if (p.photo && IMG.has(p.photo)) imgs[p.photo] = IMG.get(p.photo); });
@@ -285,16 +410,21 @@ window.Store = (() => {
     }
     return { format: 'shejire', v: 1, exportedAt: new Date().toISOString(), tree: clone, images: imgs };
   }
-  async function importTree(pkg, { asNew = true } = {}) {
+  async function importTree(pkg) {
     if (!pkg || pkg.format !== 'shejire' || !pkg.tree) throw new Error('Bul SHEJIRE faylı emes');
     const u = me(), t = JSON.parse(JSON.stringify(pkg.tree));
+    Object.assign(t, { id: rid('t_'), ownerId: u.id, members: [], grants: [], log: [], createdAt: Date.now(), photos: t.photos || [], events: t.events || [], sources: t.sources || [], updatedAt: Date.now() });
+    delete t._viewOnly;
+    const imgs = pkg.images || {}; const keep = {};
+    Object.values(t.people).forEach(p => { if (p.photo && imgs[p.photo]) keep[p.photo] = 1; });
+    t.photos.forEach(p => { if (p.img && imgs[p.img]) keep[p.img] = 1; });
+    D.trees[t.id] = t; log(t, 'Fayldan júklendi', t.name);
+    await pushTree(t);                                    // aldın shejire serverde payda bolsın
     const map = {};
-    for (const [old, data] of Object.entries(pkg.images || {})) map[old] = await putImg(data);
+    for (const old of Object.keys(keep)) map[old] = await putImg(imgs[old], t.id);
     Object.values(t.people).forEach(p => { if (map[p.photo]) p.photo = map[p.photo]; });
-    (t.photos || []).forEach(p => { if (map[p.img]) p.img = map[p.img]; });
-    if (asNew) { t.id = rid('t_'); t.ownerId = u.id; t.members = []; t.log = []; t.createdAt = Date.now(); }
-    Object.assign(t, { photos: t.photos || [], events: t.events || [], sources: t.sources || [], updatedAt: Date.now() });
-    D.trees[t.id] = t; log(t, 'Fayldan júklendi', t.name); setActive(t.id); save();
+    t.photos.forEach(p => { if (map[p.img]) p.img = map[p.img]; });
+    setActive(t.id); save();
     return t;
   }
 
@@ -325,62 +455,14 @@ window.Store = (() => {
     return pkg.tree;
   }
 
-  /* ---------- Keljanovlar shejiresin júklew (data/keljanov.js) ---------- */
-  function seedKeljanov() {
-    const OP = window.KELJANOV_PEOPLE, OT = window.KELJANOV_TREE;
-    if (!OP || !OT) throw new Error('Maǵlıwmat faylı tabılmadı');
-    const t = createTree('Anna Keljanovlar shejiresi');
-    const MON = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentyabr', 'oktyabr', 'noyabr', 'dekabr'];
-    const dateFrom = (txt, idx) => {
-      const parts = (txt || '').split('—'); const s = (parts[idx] || '').toLowerCase();
-      if (!s.trim()) return '';
-      const y = (s.match(/\d{4}/) || [])[0];
-      const m = s.match(new RegExp(`(\\d{1,2})\\s+(${MON.join('|')})`));
-      const pad = n => String(n).padStart(2, '0');
-      if (m) return (y || '-') + '-' + pad(MON.indexOf(m[2]) + 1) + '-' + pad(m[1]);
-      return y || '';
-    };
-    const ids = {};
-    OP.forEach(o => {
-      const w = (o.full || o.name).split(/\s+/).filter(Boolean);
-      let first = w[0], last = '', middle = '';
-      const pat = /^(qizi|qızı|uli|ulı)$/i;
-      if (w.length >= 2 && pat.test(w[w.length - 1])) {
-        if (w.length >= 4) { last = w[0]; first = w[1]; middle = w.slice(2).join(' '); }
-        else { first = w[0]; middle = w.slice(1).join(' '); }
-      } else if (w.length >= 2 && /(ov|ova|ev|eva)$/i.test(w[0])) { last = w[0]; first = w[1]; middle = w.slice(2).join(' '); }
-      else if (w.length >= 2) { first = w[0]; middle = w.slice(1).join(' '); }
-      const extra = [o.edu && `Bilimi: ${o.edu}`, o.status && o.status !== 'Tiri' && o.status !== 'Qaytıs bolǵan' && `Jaǵdayı: ${o.status}`].filter(Boolean).join('\n');
-      const p = {
-        id: rid('p_'), first, last, middle, sex: o.sex, photo: o.photo ? `${o.id}.webp` : '',
-        birth: dateFrom(o.dates || o.years, 0), dead: !!o.dead, death: o.dead ? dateFrom(o.dates || o.years, 1) : '',
-        place: o.place || '', ruw: o.ruw || '', job: '', bio: o.bio || '', extra, fatherId: '', motherId: '', spouses: [], createdAt: Date.now(),
-      };
-      if (!/^\d{4}/.test(p.birth) && o.years && /^\d{4}/.test(o.years)) p.birth = o.years.slice(0, 4);
-      ids[o.id] = p.id; t.people[p.id] = p;
-    });
-    (function walk(n) {
-      const a = t.people[ids[n.p]], b = n.s && t.people[ids[n.s]];
-      if (b) { a.spouses = [b.id]; b.spouses = [a.id]; }
-      (n.kids || []).forEach(k => {
-        const c = t.people[ids[k.p]];
-        [a, b].filter(Boolean).forEach(par => { if (par.sex === 'm') c.fatherId = par.id; else c.motherId = par.id; });
-        walk(k);
-      });
-    })(OT);
-    log(t, 'Anna Keljanovlar shejiresi júklendi', `${OP.length} adam`);
-    touch(t);
-    return t;
-  }
-
   return {
-    load, flush, onChange, rid, get D() { return D; }, get fallback() { return fallback; },
+    configured, load, flush, refresh, onChange, rid, get D() { return D; }, get loadError() { return loadError; },
     putImg, delImg, imgSrc, emailOk,
-    me, register, login, tgLogin, logout, changePass, setEmail, updateMe, deleteAccount,
+    me, register, login, tgLogin, linkTelegram, logout, changePass, setNewPass, resetPassword, setEmail, updateMe, deleteAccount, isAdmin, recovering, ADMIN_EMAIL,
     pref, setPref, setPin, checkPin,
-    ROLES, ROLE_NAMES, roleIn, can, myTrees, activeTree, setActive, setViewTree, createTree, deleteTree, touch, log,
+    ROLES, ROLE_NAMES, roleIn, can, canEditPerson, myTrees, activeTree, setActive, setViewTree, createTree, deleteTree, touch, log,
     fullName, shortName, savePerson, deletePerson, saveItem, deleteItem,
-    notify, notifs, readSet, markRead, setMember, removeMember, memberKey,
-    exportTree, importTree, packLink, unpackLink, seedKeljanov, save,
+    notify, notifs, readSet, markRead, memberKey, loadAccess, shareTree, unshareTree, setPersonAccess, updateOwnPerson, admin,
+    exportTree, importTree, packLink, unpackLink, save,
   };
 })();

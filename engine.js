@@ -71,7 +71,7 @@ window.ENG = (() => {
     return { roots, meta, order, maxDepth };
   }
   const kindOf = (t, F, id) => { const p = t.people[id], m = F.meta[id]; if (m && m.isSpouse) return p.sex === 'f' ? 'kelin' : 'kuyew'; return p.sex === 'f' ? 'f' : 'm'; };
-  const KIND_NAMES = { m: 'Qan tuwıs (er)', f: 'Qan tuwıs (hayal)', kelin: 'Kelin', kuyew: 'Kúyew bala' };
+  const KIND_NAMES = { m: 'Áwlad (er)', f: 'Áwlad (hayal)', kelin: 'Kelin', kuyew: 'Kúyew bala' };
 
   /* ---------- Tuwıslıq ---------- */
   function relate(t, F, aId, bId) {

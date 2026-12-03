@@ -50,7 +50,8 @@ window.APP = (() => {
           h('div', { class: 'nav-h' }, 'Akkaunt'),
           NAV.slice(7).map(([r, l, i]) => h('a', { href: '#/' + r, 'data-r': r, html: ic(i) + `<span>${l}</span>` })),
           h('a', { href: '#/share', 'data-r': 'share', html: ic('share') + '<span>Shejireni bólisiw</span>' }),
-          h('a', { href: '#/security', 'data-r': 'security', html: ic('shield') + '<span>Qáwipsizlik</span>' })),
+          h('a', { href: '#/security', 'data-r': 'security', html: ic('shield') + '<span>Qáwipsizlik</span>' }),
+          Store.isAdmin() ? h('a', { href: '#/admin', 'data-r': 'admin', html: ic('shield') + '<span>Admin paneli</span>' }) : null),
         h('div', { class: 'side-foot' }, 'BY KELJANOV NURMUXAMMEDDIN')),
       h('div', { class: 'orn-v dark' }));
 
@@ -121,13 +122,13 @@ window.APP = (() => {
   function userMenu() {
     const u = Store.me();
     const m = UI.modal({ title: u.name, body: h('div', { style: { display: 'grid', gap: '4px' } },
-      [['me', 'user', 'Jeke profil'], ['settings', 'gear', 'Sazlawlar'], ['security', 'shield', 'Qáwipsizlik'], ['share', 'share', 'Shejireni bólisiw'], ['notifications', 'bell', 'Habarlandırıwlar']].map(([r, i, l]) =>
+      [['me', 'user', 'Jeke profil'], ['settings', 'gear', 'Sazlawlar'], ['security', 'shield', 'Qáwipsizlik'], ['share', 'share', 'Shejireni bólisiw'], ['notifications', 'bell', 'Habarlandırıwlar']].concat(Store.isAdmin() ? [['admin', 'shield', 'Admin paneli']] : []).map(([r, i, l]) =>
         h('a', { class: 'pcard', href: '#/' + r, style: { textDecoration: 'none', color: 'inherit' }, onclick: () => m.close(), html: `<span class="ibtn" style="width:38px;height:38px">${ic(i)}</span><span class="t"><b>${l}</b></span>` })),
       h('button', { class: 'pcard', style: { color: 'var(--danger)' }, onclick: async () => { m.close(); if (await UI.confirm('Akkaunttan shıǵasız ba?', { ok: 'Shıǵıw' })) logout(); }, html: `<span class="ibtn" style="width:38px;height:38px;color:var(--danger)">${ic('logout')}</span><span class="t"><b>Shıǵıw</b></span>` })) });
   }
 
   function moreMenu() {
-    const items = [['members', 'users', 'Aǵzalar'], ['events', 'clock', 'Waqıyalar'], ['sources', 'book', 'Derekler'], ['kin', 'heart', 'Tuwıslıq'], ['share', 'share', 'Bólisiw'], ['notifications', 'bell', 'Habarlar'], ['me', 'user', 'Profil'], ['settings', 'gear', 'Sazlawlar'], ['security', 'shield', 'Qáwipsizlik']];
+    const items = [['members', 'users', 'Aǵzalar'], ['events', 'clock', 'Waqıyalar'], ['sources', 'book', 'Derekler'], ['kin', 'heart', 'Tuwıslıq'], ['share', 'share', 'Bólisiw'], ['notifications', 'bell', 'Habarlar'], ['me', 'user', 'Profil'], ['settings', 'gear', 'Sazlawlar'], ['security', 'shield', 'Qáwipsizlik']].concat(Store.isAdmin() ? [['admin', 'shield', 'Admin']] : []);
     const m = UI.modal({ title: 'Barlıq bólimler', body: h('div', { class: 'more-grid' }, items.map(([r, i, l]) => h('a', { href: '#/' + r, onclick: () => m.close(), html: ic(i) + l }))) });
   }
 
@@ -146,7 +147,7 @@ window.APP = (() => {
 
   /* ---------- Marshrutlaw ---------- */
   const PUBLIC = ['login', 'register', 'view'];
-  let locked = false;
+  let locked = false, autoTried = false;
   async function route() {
     if (locked) return;
     const r = parse();
@@ -156,7 +157,10 @@ window.APP = (() => {
     Store.setViewTree(null);
     const u = Store.me();
     if (!u) {
-      if (UI.inTG && UI.tg.initDataUnsafe && UI.tg.initDataUnsafe.user) { try { Store.tgLogin(UI.tg.initDataUnsafe.user); applyTheme(); return route(); } catch (_) {} }
+      if (UI.inTG && UI.tg.initData && !localStorage.getItem('shejire.noauto') && !autoTried) {
+        autoTried = true;
+        try { await Store.tgLogin(UI.tg.initData); applyTheme(); return route(); } catch (e) { PAGES.authError = e.message; }
+      }
       if (!PUBLIC.includes(r.name)) { if (r.name !== 'home') sessionStorage.setItem('shejire.next', location.hash); return PAGES.auth(r.name === 'register' ? 'register' : 'login'); }
       return PAGES.auth(r.name);
     }
@@ -165,12 +169,13 @@ window.APP = (() => {
     const t = Store.activeTree();
     const page = $('#page');
     const need = ['home', 'tree', 'members', 'person', 'add', 'edit', 'photos', 'events', 'sources', 'kin', 'share'];
+    if (r.name === 'admin' && !Store.isAdmin()) return go('');
     let el;
     try {
       if (!t && need.includes(r.name)) el = PAGES.onboard();
       else {
         const fn = PAGES[r.name] || PAGES.notfound;
-        const ctx = { t, F: t ? forest(t) : null, r, role: t ? Store.roleIn(t) : null, can: need => t ? Store.can(t, need) : false };
+        const ctx = { t, F: t ? forest(t) : null, r, role: t ? Store.roleIn(t) : null, can: need => t ? Store.can(t, need) : false, canEditPerson: id => Store.canEditPerson(t, id) };
         el = await fn(ctx);
       }
     } catch (e) { console.error(e); el = h('div', { class: 'page' }, h('div', { class: 'card empty' }, h('h3', null, 'Qáte júz berdi'), h('p', null, e.message || String(e)))); }
@@ -182,7 +187,7 @@ window.APP = (() => {
   }
   function rerender() { route(); }
 
-  function logout() { Store.logout(); $('#app').replaceChildren(); go('login'); applyTheme(); }
+  async function logout() { await Store.logout(); $('#app').replaceChildren(); autoTried = true; location.hash = '#/login'; applyTheme(); route(); }
 
   /* ---------- Telegram ---------- */
   let backOn = false;
@@ -215,7 +220,9 @@ window.APP = (() => {
     ORN.install();
     if (UI.inTG) { try { UI.tg.ready(); UI.tg.expand(); if (UI.tgv('7.7')) UI.tg.disableVerticalSwipes(); UI.tg.onEvent('themeChanged', applyTheme); UI.tg.BackButton.onClick(() => { if (!UI.closeTop()) history.length > 1 ? history.back() : go(''); }); } catch (_) {} }
     const t0 = performance.now();
+    if (!Store.configured) return setupScreen();
     await Store.load();
+    if (Store.loadError) PAGES.authError = Store.loadError;
     applyTheme();
     const showLoader = !Store.me() || Store.pref('loader', true);
     const wait = showLoader ? Math.max(0, 1500 - (performance.now() - t0)) : 0;
@@ -228,8 +235,22 @@ window.APP = (() => {
       const sp = UI.inTG && UI.tg.initDataUnsafe && UI.tg.initDataUnsafe.start_param;
       if (sp && !location.hash) location.hash = '#/person/' + sp;
       addEventListener('hashchange', route);
-      route();
+      if (/^#(access_token|error|type=)/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+      await route();
+      if (Store.recovering()) recoveryModal();
+      setInterval(async () => { if (document.hidden || !Store.me()) return; const ch = await Store.refresh(); const nm = parse().name; if (ch && !UI.hasModal() && !['add', 'edit'].includes(nm)) route(); }, 60000);
+      document.addEventListener('visibilitychange', async () => { if (document.hidden || !Store.me()) return; const ch = await Store.refresh(); const nm = parse().name; if (ch && !UI.hasModal() && !['add', 'edit'].includes(nm)) route(); });
     }, wait);
+  }
+
+  function setupScreen() {
+    $('#loader') && $('#loader').remove();
+    $('#app').replaceChildren(h('div', { class: 'page' }, h('div', { class: 'card empty' }, h('div', { html: ORN.emblem() }), h('h3', null, 'Server sazlanbaǵan'),
+      h('p', null, 'config.js faylına Supabase SUPABASE_URL hám SUPABASE_ANON_KEY jazıń (README-dagi 1-3 qádemler).'))));
+  }
+  function recoveryModal() {
+    const a = UI.input({ type: 'password', autocomplete: 'new-password', placeholder: 'Keminde 8 belgi' }); const f = UI.field('Jańa parol', a);
+    UI.modal({ title: 'Jańa parol qoyıw', body: f, actions: [{ label: 'Saqlaw', kind: 'pri', onClick: async c => { try { await Store.setNewPass(a.value); c(); UI.toast('Parol ózgertildi'); } catch (e) { f.setError(e.message); } } }] });
   }
 
   return { boot, go, route, rerender, refreshChrome, applyTheme, forest, logout, allNotifs, unreadCount, shell };

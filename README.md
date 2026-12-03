@@ -1,34 +1,40 @@
-# SHEJIRE — Qaraqalpaq miyras platforması
+# SHEJIRE v2 — serverli versiya
 
-Qaraqalpaq xalqınıń ata-babalar tariyxın, milliy naǵısların hám shańaraq shejiresin saqlaytuǵın platforma.
-Sayt hám Telegram Mini App bolıp isleydi. Server kerek emes (statik sayt).
+Aldınǵı versiyada barlıq maǵlıwmat **bir brauzerdiń ishinde** turatuǵın edi (server joq). Sol sebepten akkauntlar aralasıp, «basqa adam kórmesin» degen qaǵıydanı támiyinlew múmkin emes edi. Endi maǵlıwmat **Supabase** serverinde saqlanadı, qorǵaw baza dárejesinde (RLS) isleydi.
 
-## Bólimler
-Bas bet · Dizimnen ótiw · Kiriw · Shejirem (aǵash hám dizim) · Shańaraq aǵzaları · Adam profili ·
-Jańa adam qosıw (qádembe-qádem hám bir bette) · Foto arxiv · Tariyxıy waqıyalar · Maǵlıwmatlar hám derekler ·
-Jeke profil · Sazlawlar · Habarlandırıwlar · Shejireni bólisiw · Qáwipsizlik · Tuwıslıqtı anıqlaw · Kóriw siltemesi
+## Papkalar
+- `site/` — GitHub Pages-qa júklenetuǵın sayt (tek usı papka).
+- `supabase/schema.sql` — baza (kesteler, ruqsatlar, admin).
+- `supabase/functions/tg-auth/` — Telegram arqalı kiriw.
+- `private/keljanov-seed.shejire.json` — Keljanovlar shejiresi (fotolar menen). **GitHub-qa JÚKLEMEŃ.**
 
-## Fayllar
-Barlıq fayllar bir papkada (GitHub-qa júklew ańsat bolıwı ushın):
-`index.html`, `app.css`, `orn.js`, `store.js`, `engine.js`, `ui.js`, `pages1.js`, `pages2.js`, `pages3.js`, `main.js`,
-`keljanov.js` (Anna Keljanovlar shejiresi) hám adamlardıń súwretleri (`*.webp`).
+## Ornatıw (bir ret)
+1. **supabase.com** → New project. Keyin **SQL Editor** → `supabase/schema.sql` mazmunın qoyıp **Run**.
+2. **Authentication → Providers → Email**: «Confirm email» **qosıq** tursın (admin xavipsizligi usıǵan baylanıslı). **Authentication → URL Configuration**: Site URL = saytıńızdıń silteme (`https://<login>.github.io/<repo>/`).
+3. **Project Settings → API**: `Project URL` hám `anon public` keydi `site/config.js` ishine jazıń. (`service_role` keydi hesh qashan jazbań.)
+4. Telegram ushın (Supabase CLI):
+   ```
+   supabase link --project-ref <ref>
+   supabase secrets set BOT_TOKEN=<BotFather bot tokeni>
+   supabase functions deploy tg-auth --no-verify-jwt
+   ```
+5. `site/` ishindegi fayllardı GitHub-qa júkleń (GitHub Pages), BotFather-de Web App URL = sol silteme.
+6. **Admin:** `nurkelzhanov@gmail.com` penen dizimnen óting, emailińizdi tastıyıqlań, kiriń — menyuda **Admin paneli** payda boladı.
+7. **Keljanovlar shejiresi:** admin bolıp kirip, Admin paneli → «Fayldan shejire júklew» → `private/keljanov-seed.shejire.json`.
 
-## Maǵlıwmatlar qayerde saqlanadı
-Házirgi versiyada barlıq maǵlıwmat paydalanıwshınıń qurılmasında (brauzerdiń IndexedDB yadında) saqlanadı.
-Parollar PBKDF2 arqalı shifrlanadı. Basqa qurılmaǵa ótkeriw ushın: Sazlawlar → «Shejireni eksport etiw» → jańa qurılmada «Fayldan júklew».
+## Ruqsat modeli
+| Rol | Ne isley aladı |
+|---|---|
+| Admin (`nurkelzhanov@gmail.com`) | Hámme paydalanıwshı hám shejire: kóredi, bloklaydı, óshiredi, iyesin ózgertedi |
+| Iyesi | Óz shejiresin tolıq basqaradı, basqalarǵa ruqsat beredi |
+| Redaktor / Qosıwshı / Kóriwshi | Pútkil shejire boyınsha (ózgertedi / qosadı / tek kóredi) |
+| **Óz maǵlıwmatın kirgiziwshi** | Shejireni kóredi, **tek óz kartochkasın** ózgerte aladı (atı, sánesi, ornı, fotosı, ómirbayanı). Baylanıslardı, basqa adamlardı ózgerte almaydı |
 
-Server (Supabase yamasa Firebase) qosılǵanda tek `js/store.js` almastırıladı — betler ózgermeydi.
-Sonda akkauntlar, ruqsatlar hám shejireler barlıq qurılmalarda birdey isleydi.
+«Óz maǵlıwmatın kirgiziw» ruqsatın iyesi hár adamǵa email, @username yamasa Telegram ID boyınsha beredi (**Bólisiw** beti). Ruqsat alǵan adam óz **jaqın tuwısqanlarına** (ata-ana, joldas, aǵa-ini, bala) sol usıl menen ruqsat bere aladı — olar da tek óz kartochkasın toltıradı.
+Basqa adam kirgende sizdiń shejireńiz **kórinbeydi** — server ruqsatsız maǵlıwmat bermeydi.
 
-## Internetke shıǵarıw (GitHub Pages)
-1. GitHub-ta jańa repo ashıń (mısalı `shejire`).
-2. Usı papkanıń ishindegi barlıq fayllardı júkleń.
-3. Settings → Pages → Branch: `main`, papka: `/ (root)` → Save.
-4. Silteme: `https://<login>.github.io/shejire/`
-
-## Telegram Mini App
-1. @BotFather → `/newapp` → bottı saylań → Web App URL: joqarıdaǵı silteme.
-2. Menyu túymesi ushın: `/setmenubutton` → sol silteme.
-Telegram ishinde ashılǵanda paydalanıwshı avtomat kiredi (Telegram akkauntı arqalı).
-
-BY KELJANOV NURMUXAMMEDDIN
+## Eskertiw
+- Redaktor / Qosıwshı rolleri pútkil shejirege jazadı; tek «óz maǵlıwmatın kirgiziwshi» roli serverde kartochka dárejesinde qatań sheklengen.
+- «Silteme arqalı kóriw» (standart sóndirilgen) shejireni siltemeniń ishine jazadı — bunı qosqanda silteme alǵan hárkim kóre aladı.
+- Eski GitHub repo ashıq bolsa, aldın júklengen `keljanov.js` hám fotolar tariyxta (history) qaladı: repo-nı jabıq qılıń yamasa jańa repo dúziń.
+- «Qan tuwıs» ornına shejirede **«Áwlad»** sózi qollanıldı (`engine.js` → `KIND_NAMES`).

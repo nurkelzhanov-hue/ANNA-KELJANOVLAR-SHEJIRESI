@@ -24,6 +24,7 @@
       h('div', { class: 'photo-in' }, av, h('div', { style: { display: 'grid', gap: '8px' } },
         h('b', { style: { fontSize: '20px' } }, u.name),
         h('span', { class: 'muted' }, u.email || 'Email qosılmaǵan'),
+        Store.isAdmin() ? h('span', { class: 'tag', style: { justifySelf: 'start' } }, 'Admin') : null,
         u.tg ? h('span', { class: 'tag', style: { justifySelf: 'start' } }, h('span', { html: ic('tg'), style: { width: '14px', display: 'grid' } }), u.tg.username ? '@' + u.tg.username : 'Telegram baylanǵan') : null,
         h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
           btn('Foto ózgertiw', 'upload', 'sec sm', async () => { const [f] = await UI.filePick(); if (!f) return; const d = await UI.readImage(f, 320, true); if (u.avatar) await Store.delImg(u.avatar); Store.updateMe({ avatar: await Store.putImg(d) }); drawAv(); APP.refreshChrome(); UI.toast('Foto saqlandı'); }),
@@ -38,9 +39,15 @@
       const fe = UI.field('Email', em), fp = UI.field('Parol', pw);
       emailCard = h('div', { class: 'card pad', style: { display: 'grid', gap: '14px' } }, h('h2', { style: { margin: 0, fontFamily: 'var(--serif)', fontSize: '24px' } }, 'Email arqalı kiriw'),
         h('p', { class: 'muted', style: { margin: 0 } }, 'Email hám parol qossańız, saytqa Telegramsız da kire alasız.'),
-        h('div', { class: 'frow' }, fe, fp), h('div', null, btn('Email qosıw', 'plus', 'sec', async () => { fe.setError(''); fp.setError(''); try { await Store.setEmail(em.value, pw.value); UI.toast('Email qosıldı'); APP.route(); } catch (e) { (/parol/i.test(e.message) ? fp : fe).setError(e.message); } })));
+        h('div', { class: 'frow' }, fe, fp), h('div', null, btn('Email qosıw', 'plus', 'sec', async () => { fe.setError(''); fp.setError(''); try { await Store.setEmail(em.value, pw.value); UI.toast('Emailińizge tastıyıqlaw hatı jiberildi. Siltemeni basıń.'); APP.route(); } catch (e) { (/parol/i.test(e.message) ? fp : fe).setError(e.message); } })));
     }
 
+    let tgCard = null;
+    if (UI.inTG && UI.tg.initData && !u.tg && u.email) {
+      tgCard = h('div', { class: 'card pad', style: { display: 'grid', gap: '12px' } }, h('h2', { style: { margin: 0, fontFamily: 'var(--serif)', fontSize: '24px' } }, 'Telegram baylaw'),
+        h('p', { class: 'muted', style: { margin: 0 } }, 'Usı Telegram akkauntın email akkauntıńızǵa baylańız: Telegram arqalı kirgende de sizdiń shejireńiz ashıladı.'),
+        h('div', null, btn('Telegramdı baylaw', 'tg', 'sec', async () => { try { await Store.linkTelegram(UI.tg.initData); UI.toast('Telegram baylandı'); APP.route(); } catch (e) { UI.toast(e.message, 'err'); } })));
+    }
     // shejirede siz
     let meCard = null;
     if (t) {
@@ -62,14 +69,12 @@
             UI.modal({ title: 'Shejire atı', body: UI.field('Atı', inp), actions: [{ label: 'Biykarlaw', kind: 'ghost', onClick: c => c() }, { label: 'Saqlaw', kind: 'pri', onClick: c => { if (!inp.value.trim()) return; tr.name = inp.value.trim(); Store.log(tr, 'Atı ózgertildi', tr.name); Store.touch(tr); c(); APP.route(); } }] });
           }) : null,
           role === 'owner' ? btn('Óshiriw', 'trash', 'dng sm', async () => { if (await UI.confirm(`«${tr.name}» shejiresi hám ondaǵı barlıq maǵlıwmatlar óshirilsin be? Bul ámeldi qaytarıp bolmaydı.`, { ok: 'Óshiriw' })) { await Store.deleteTree(tr.id); UI.toast('Shejire óshirildi'); APP.route(); } }) : null)); }));
-    const hasK = trees.some(x => x.name === 'Anna Keljanovlar shejiresi');
     const treesCard = cardH('Shejirelerim', 'tree', treeRows.childNodes.length ? treeRows : h('p', { class: 'muted', style: { padding: '0 20px' } }, 'Shejire joq'),
       h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', padding: '14px 20px 20px', borderTop: '1px solid var(--line)' } },
-        btn('Jańa shejire', 'plus', 'pri sm', PAGES.newTreeModal), btn('Fayldan júklew', 'upload', 'ghost sm', PAGES.importFile),
-        !hasK ? btn('Anna Keljanovlar shejiresin júklew', 'tree', 'ghost sm', () => { Store.seedKeljanov(); UI.toast('Júklendi'); location.hash = '#/'; APP.route(); }) : null));
+        btn('Jańa shejire', 'plus', 'pri sm', PAGES.newTreeModal), btn('Fayldan júklew', 'upload', 'ghost sm', PAGES.importFile),));
 
     return h('div', { class: 'page' }, head('Jeke profil', 'Meniń profilim', 'Akkaunt maǵlıwmatları hám shejirelerińiz.'),
-      h('div', { class: 'grid', style: { maxWidth: '920px' } }, profile, emailCard, meCard, treesCard));
+      h('div', { class: 'grid', style: { maxWidth: '920px' } }, profile, emailCard, tgCard, meCard, treesCard));
   };
 
   /* =====================================================================
@@ -91,14 +96,14 @@
     const data = cardH('Maǵlıwmatlar', 'archive',
       row('Shejireni eksport etiw', t ? `«${t.name}» — fotolar menen birge .json faylı.` : 'Aktiv shejire joq.', btn('Júklep alıw', 'download', 'sec sm', () => { if (!t) return; UI.download(`shejire-${UI.norm(t.name).replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify(Store.exportTree(t))); UI.toast('Fayl tayarlandı'); }, { disabled: !t || null })),
       row('Fayldan júklew', 'Eksport etilgen faylı jańa shejire bolıp qosıladı.', btn('Júklew', 'upload', 'ghost sm', PAGES.importFile)),
-      row('Barlıq maǵlıwmattı tazalaw', 'Usı qurılmadaǵı barlıq akkauntlar, shejireler hám fotolar óshiriledi.', btn('Tazalaw', 'trash', 'dng sm', async () => {
-        if (!(await UI.confirm('Usı qurılmadaǵı barlıq maǵlıwmatlar biraqola óshiriledi. Dawam etemiz be?', { ok: 'Óshiriw' }))) return;
-        try { indexedDB.deleteDatabase('shejire'); } catch (_) {} try { localStorage.removeItem('shejire.db'); } catch (_) {}
-        location.hash = ''; location.reload();
+      row('Qurılmadaǵı keshti tazalaw', 'Usı qurılmadaǵı waqtınsha nusqa óshiriledi hám akkaunttan shıǵasız. Serverdegi maǵlıwmat saqlanadı.', btn('Tazalaw', 'trash', 'dng sm', async () => {
+        if (!(await UI.confirm('Akkaunttan shıǵıp, qurılmadaǵı keshti tazalaymız ba?', { ok: 'Tazalaw' }))) return;
+        try { localStorage.clear(); sessionStorage.clear(); } catch (_) {}
+        await APP.logout(); location.reload();
       })));
     const about = cardH('Platforma haqqında', 'info', h('div', { style: { padding: '6px 20px 20px', display: 'grid', gap: '10px' } },
       h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.6 } }, 'SHEJIRE — Qaraqalpaq xalqınıń ata-babalar tariyxın, milliy naǵısların hám shańaraq miyrasın sanlı túrde saqlawǵa arnalǵan platforma.'),
-      h('p', { class: 'muted', style: { margin: 0 } }, 'Versiya 1.0 · Maǵlıwmatlar usı qurılmada saqlanadı' + (Store.fallback ? ' (ápiwayı rejim)' : '')),
+      h('p', { class: 'muted', style: { margin: 0 } }, 'Versiya 2.0 · Maǵlıwmatlar serverde qorǵalıp saqlanadı'),
       h('p', { style: { margin: 0, fontSize: '11px', letterSpacing: '.2em', color: 'var(--muted)' } }, 'BY KELJANOV NURMUXAMMEDDIN')));
     return h('div', { class: 'page' }, head('Sazlawlar', 'Sazlawlar', 'Platformanıń kórinisi, habarlandırıwlar hám maǵlıwmatlar.'),
       h('div', { class: 'grid', style: { maxWidth: '920px' } }, look, work, notif, lang, data, about));
@@ -127,59 +132,86 @@
   /* =====================================================================
      BÓLISIW
      ===================================================================== */
-  PAGES.share = ({ t, role }) => {
-    const owner = role === 'owner';
-    const linkOut = h('div');
-    const mkLink = async () => {
-      const btnEl = linkOut.querySelector('button'); if (btnEl) btnEl.disabled = true;
-      try {
-        const code = await Store.packLink(t);
-        const url = location.origin + location.pathname + '#/view/' + code;
-        const inp = UI.input({ value: url, readonly: true });
-        linkOut.replaceChildren(h('div', { class: 'linkbox' }, inp, btn('Kóshiriw', 'link', 'sec', () => UI.copy(url))),
-          h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' } },
-            h('a', { class: 'btn ghost sm', href: url, target: '_blank', rel: 'noopener' }, h('span', { html: ic('eye') }), 'Ashıp kóriw'),
-            btn('Telegram arqalı jiberiw', 'tg', 'ghost sm', () => { const s = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(t.name + ' — SHEJIRE')}`; if (UI.inTG) UI.tg.openTelegramLink(s); else window.open(s, '_blank'); })),
-          h('small', { class: 'muted', style: { display: 'block', marginTop: '10px' } }, `Silteme uzınlıǵı: ${url.length} belgi. Shejire ózgergennen keyin jańa silteme jasań.`));
-        Store.log(t, 'Kóriw siltemesi jasaldı', ''); Store.touch(t);
-      } catch (e) { UI.toast(e.message || 'Silteme jasalmadı', 'err'); }
-    };
-    const linkAllowed = t.privacy === 'link' || !owner;
-    linkOut.append(btn('Kóriw siltemesin jasaw', 'link', 'pri', mkLink, { disabled: !linkAllowed || null }));
+  PAGES.share = async ({ t, role }) => {
+    const owner = role === 'owner', editor = owner || role === 'edit';
+    try { await Store.loadAccess(t); } catch (e) { UI.toast(e.message, 'err'); }
+    const wrap = h('div', { class: 'grid', style: { maxWidth: '920px' } });
+    const redraw = () => APP.rerender();
+    const fail = e => UI.toast(e.message || String(e), 'err');
 
+    /* ---- 1. Shejirege kiriw ruqsatları (tek iyesi) ---- */
     let access = null;
     if (owner) {
       const key = UI.input({ placeholder: 'Email, @username yamasa Telegram ID' });
       const rl = UI.select([['view', 'Kóriwshi — tek kóredi'], ['add', 'Qosıwshı — adam qosadı'], ['edit', 'Redaktor — ózgertedi hám óshiredi']], 'view');
       const fk = UI.field('Kimge', key);
       const tbody = h('tbody');
-      const draw = () => {
-        tbody.replaceChildren(...(t.members || []).map(m => h('tr', { style: { cursor: 'default' } },
-          h('td', null, h('b', null, m.key), h('div', { class: 'muted', style: { fontSize: '12px' } }, UI.timeAgo(m.addedAt))),
-          h('td', null, (() => { const s = UI.select([['view', 'Kóriwshi'], ['add', 'Qosıwshı'], ['edit', 'Redaktor']], m.role, { class: 'inp role-sel' }); s.addEventListener('change', () => { Store.setMember(t, m.key, s.value); UI.toast('Ruqsat ózgertildi'); }); return s; })()),
-          h('td', { style: { textAlign: 'right' } }, h('button', { class: 'ibtn', style: { width: '36px', height: '36px', color: 'var(--danger)', marginLeft: 'auto' }, 'aria-label': 'Ruqsattı alıp taslaw', html: ic('x'), onclick: async () => { if (await UI.confirm(`${m.key} ushın ruqsat alıp taslansın ba?`, { ok: 'Alıp taslaw' })) { Store.removeMember(t, m.key); draw(); } } })))));
-        if (!(t.members || []).length) tbody.append(h('tr', null, h('td', { colspan: 3 }, h('span', { class: 'muted' }, 'Házirshe shejireni tek siz kóresiz.'))));
-      };
-      draw();
-      access = cardH('Kiriw ruqsatları', 'users', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '14px' } },
-        h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, 'Hár bir adamǵa bólek ruqsat beriń. Ruqsatsız adam shejireńizdi kóre almaydı.'),
+      (t.members || []).forEach(m => tbody.append(h('tr', { style: { cursor: 'default' } },
+        h('td', null, h('b', null, m.key), h('div', { class: 'muted', style: { fontSize: '12px' } }, UI.timeAgo(m.addedAt))),
+        h('td', null, (() => { const sel = UI.select([['view', 'Kóriwshi'], ['add', 'Qosıwshı'], ['edit', 'Redaktor']], m.role, { class: 'inp role-sel' }); sel.addEventListener('change', async () => { try { await Store.shareTree(t, m.key, sel.value); UI.toast('Ruqsat ózgertildi'); } catch (e) { fail(e); } }); return sel; })()),
+        h('td', { style: { textAlign: 'right' } }, h('button', { class: 'ibtn', style: { width: '36px', height: '36px', color: 'var(--danger)', marginLeft: 'auto' }, 'aria-label': 'Ruqsattı alıp taslaw', html: ic('x'), onclick: async () => { if (await UI.confirm(`${m.key} ushın ruqsat alıp taslansın ba?`, { ok: 'Alıp taslaw' })) { try { await Store.unshareTree(t, m.key); redraw(); } catch (e) { fail(e); } } } })))));
+      if (!(t.members || []).length) tbody.append(h('tr', null, h('td', { colspan: 3 }, h('span', { class: 'muted' }, 'Házirshe shejireni tek siz kóresiz.'))));
+      access = cardH('Shejireni kóriw / redaktorlaw ruqsatı', 'users', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '14px' } },
+        h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, 'Bul ruqsat pútkil shejireni kóriwge (yamasa redaktorlawǵa) beriledi. Tuwısqanlarıńız tek óz maǵlıwmatın kirgizsin desańız, tómendegi «Óz maǵlıwmatın kirgiziw» bólimin paydalanıń.'),
         h('div', { class: 'frow' }, fk, UI.field('Ruqsat', rl)),
-        h('div', null, btn('Ruqsat beriw', 'plus', 'pri', () => { fk.setError(''); try { Store.setMember(t, key.value, rl.value); key.value = ''; draw(); UI.toast('Ruqsat berildi'); } catch (e) { fk.setError(e.message); } })),
+        h('div', null, btn('Ruqsat beriw', 'plus', 'pri', async () => { fk.setError(''); try { await Store.shareTree(t, key.value, rl.value); UI.toast('Ruqsat berildi'); redraw(); } catch (e) { fk.setError(e.message); } })),
         h('div', { class: 'card', style: { overflowX: 'auto', boxShadow: 'none' } }, h('table', { class: 'ltable' }, h('thead', null, h('tr', null, h('th', null, 'Paydalanıwshı'), h('th', null, 'Ruqsat'), h('th', null, ''))), tbody))));
     }
 
-    const linkCard = cardH('Silteme arqalı kóriw', 'link', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '14px' } },
-      owner ? row('Silteme arqalı bólisiwge ruqsat', 'Óshirilgen bolsa, kóriw siltemesin jasaw múmkin emes.', UI.toggle(t.privacy === 'link', v => { t.privacy = v ? 'link' : 'private'; Store.log(t, v ? 'Silteme arqalı bólisiw qosıldı' : 'Silteme arqalı bólisiw óshirildi', ''); Store.touch(t); APP.route(); })) : null,
-      h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, 'Siltemede shejireniń tekst maǵlıwmatları boladı (fotolarsız). Siltemeni alǵan adam shejireni tek kóre aladı, ózgerte almaydı.'),
-      linkOut));
-    const fileCard = cardH('Fayl arqalı bólisiw', 'archive', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '12px' } },
-      h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, 'Fotolar menen birge tolıq shejireni fayl etip jiberiń. Alǵan adam «Fayldan júklew» arqalı óz akkauntına qosadı.'),
-      h('div', null, btn('Faylın júklep alıw', 'download', 'sec', () => { UI.download(`shejire-${UI.norm(t.name).replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify(Store.exportTree(t))); Store.log(t, 'Fayl eksport etildi', ''); Store.touch(t); }))));
+    /* ---- 2. Óz kartochkasın toltırıw ruqsatı (hár adamǵa bólek) ---- */
+    const mine = t._myPersons || [];
+    let grantCard = null;
+    if (editor || mine.length) {
+      const reach = new Set();
+      mine.forEach(id => { const x = t.people[id]; if (!x) return; reach.add(id); [x.fatherId, x.motherId, ...(x.spouses || [])].forEach(i => i && reach.add(i));
+        Object.values(t.people).forEach(c => { if (c.fatherId === id || c.motherId === id) reach.add(c.id); if (c.id !== id && ((x.fatherId && c.fatherId === x.fatherId) || (x.motherId && c.motherId === x.motherId))) reach.add(c.id); }); });
+      const who = UI.personPicker(t, '', { placeholder: editor ? 'Qaysı adamnıń kartochkası' : 'Jaqın tuwısqanıńızdı saylań', filter: p => editor || reach.has(p.id) });
+      const key = UI.input({ placeholder: 'Email, @username yamasa Telegram ID' });
+      const fw = UI.field('Kartochka', who), fk = UI.field('Kimge (sol adamnıń emaili yamasa Telegramı)', key);
+      const tbody = h('tbody');
+      (t.grants || []).forEach(g => { const p = t.people[g.personId]; if (!p) return;
+        tbody.append(h('tr', { style: { cursor: 'default' } }, h('td', null, h('b', null, Store.fullName(p))), h('td', null, g.key, h('div', { class: 'muted', style: { fontSize: '12px' } }, UI.timeAgo(g.addedAt))),
+          h('td', { style: { textAlign: 'right' } }, (editor || g.mine) ? h('button', { class: 'ibtn', style: { width: '36px', height: '36px', color: 'var(--danger)', marginLeft: 'auto' }, 'aria-label': 'Ruqsattı alıp taslaw', html: ic('x'), onclick: async () => { if (await UI.confirm(`${g.key} ushın ruqsat alıp taslansın ba?`, { ok: 'Alıp taslaw' })) { try { await Store.setPersonAccess(t, g.personId, g.key, false); redraw(); } catch (e) { fail(e); } } } }) : null))); });
+      if (!tbody.childNodes.length) tbody.append(h('tr', null, h('td', { colspan: 3 }, h('span', { class: 'muted' }, 'Házirshe hesh kimge berilmegen.'))));
+      grantCard = cardH('Óz maǵlıwmatın kirgiziw ruqsatı', 'user', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '14px' } },
+        h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, editor
+          ? 'Adamdı hám sol adamnıń email yamasa Telegramın kórsetiń. Ol kirgennen keyin tek óz kartochkasındaǵı maǵlıwmatlardı (atı, sánesi, ornı, fotosı, ómirbayanı) kirgize aladı. Basqa adamlardı, baylanıslardı hám shejireniń qalǵan bólimin ózgerte almaydı.'
+          : 'Siz óz jaqınlarıńızǵa (ata-anası, joldası, aǵa-inileri, balaları) ruqsat bere alasız: olar tek óz kartochkasındaǵı maǵlıwmatlardı kirgize aladı. Basqa nárseni ózgerte almaydı.'),
+        h('div', { class: 'frow' }, fw, fk),
+        h('div', null, btn('Ruqsat beriw', 'plus', 'pri', async () => { fw.setError(''); fk.setError(''); if (!who.getValue()) return fw.setError('Kartochkanı saylań'); try { await Store.setPersonAccess(t, who.getValue(), key.value, true); UI.toast('Ruqsat berildi'); redraw(); } catch (e) { fk.setError(e.message); } })),
+        h('div', { class: 'card', style: { overflowX: 'auto', boxShadow: 'none' } }, h('table', { class: 'ltable' }, h('thead', null, h('tr', null, h('th', null, 'Kartochka'), h('th', null, 'Kimge'), h('th', null, ''))), tbody))));
+    }
+
+    /* ---- 3. Silteme hám fayl (tek iyesi) ---- */
+    let linkCard = null, fileCard = null;
+    if (owner) {
+      const linkOut = h('div');
+      const mkLink = async () => {
+        const btnEl = linkOut.querySelector('button'); if (btnEl) btnEl.disabled = true;
+        try {
+          const code = await Store.packLink(t);
+          const url = location.origin + location.pathname + '#/view/' + code;
+          const inp = UI.input({ value: url, readonly: true });
+          linkOut.replaceChildren(h('div', { class: 'linkbox' }, inp, btn('Kóshiriw', 'link', 'sec', () => UI.copy(url))),
+            h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' } },
+              h('a', { class: 'btn ghost sm', href: url, target: '_blank', rel: 'noopener' }, h('span', { html: ic('eye') }), 'Ashıp kóriw'),
+              btn('Telegram arqalı jiberiw', 'tg', 'ghost sm', () => { const s = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(t.name + ' — SHEJIRE')}`; if (UI.inTG) UI.tg.openTelegramLink(s); else window.open(s, '_blank'); })),
+            h('small', { class: 'muted', style: { display: 'block', marginTop: '10px' } }, `Silteme uzınlıǵı: ${url.length} belgi. Siltemeni alǵan hárkim shejireni kóre aladı — tek isenimli adamlarǵa jiberiń.`));
+          Store.log(t, 'Kóriw siltemesi jasaldı', ''); Store.touch(t);
+        } catch (e) { UI.toast(e.message || 'Silteme jasalmadı', 'err'); }
+      };
+      linkOut.append(btn('Kóriw siltemesin jasaw', 'link', 'pri', mkLink, { disabled: t.privacy !== 'link' || null }));
+      linkCard = cardH('Silteme arqalı kóriw', 'link', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '14px' } },
+        row('Silteme arqalı bólisiwge ruqsat', 'Sóndirilgen bolsa (standart), shejireńiz tek ruqsat berilgen adamlarǵa kórinedi.', UI.toggle(t.privacy === 'link', v => { t.privacy = v ? 'link' : 'private'; Store.log(t, v ? 'Silteme arqalı bólisiw qosıldı' : 'Silteme arqalı bólisiw óshirildi', ''); Store.touch(t); APP.route(); })),
+        h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, 'Siltemede shejireniń tekst maǵlıwmatları boladı (fotolarsız). Siltemeni alǵan adam shejireni tek kóre aladı.'),
+        linkOut));
+      fileCard = cardH('Fayl arqalı bólisiw', 'archive', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '12px' } },
+        h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, 'Fotolar menen birge tolıq shejireni fayl etip saqlań yamasa jiberiń. Alǵan adam «Fayldan júklew» arqalı óz akkauntına qosadı.'),
+        h('div', null, btn('Faylın júklep alıw', 'download', 'sec', () => { UI.download(`shejire-${UI.norm(t.name).replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify(Store.exportTree(t))); Store.log(t, 'Fayl eksport etildi', ''); Store.touch(t); }))));
+    }
+    wrap.append(...[access, grantCard, linkCard, fileCard].filter(Boolean));
     return h('div', { class: 'page' },
-      head('Shejireni bólisiw', t.name, owner ? 'Kim kóre aladı, kim qosa aladı hám kim ózgerte aladı — ózińiz basqarasız.' : `Sizdiń ruqsatıńız: ${Store.ROLE_NAMES[role]}.`),
-      h('div', { class: 'grid', style: { maxWidth: '920px' } },
-        h('div', { class: 'note', html: ic('info') + '<span>Házirgi versiyada ruqsatlar usı qurılmada isleydi: ruqsat berilgen adam usı qurılmada óz email yamasa Telegram akkauntı menen kirse, shejireni kóredi. Server qosılǵannan keyin ruqsatlar barlıq qurılmalarda isleydi.</span>' }),
-        access, linkCard, fileCard));
+      head('Shejireni bólisiw', t.name, owner ? 'Kim kóre aladı hám kim óz maǵlıwmatın kirgize aladı — ózińiz basqarasız.' : `Sizdiń ruqsatıńız: ${Store.ROLE_NAMES[role]}.`), wrap);
   };
 
   /* =====================================================================
@@ -219,7 +251,7 @@
       row('Akkaunttan shıǵıw', 'Usı qurılmadaǵı sessiyanı jabıw.', btn('Shıǵıw', 'logout', 'sec sm', async () => { if (await UI.confirm('Akkaunttan shıǵasız ba?', { ok: 'Shıǵıw', danger: false })) APP.logout(); })),
       row('Akkaunttı óshiriw', 'Akkaunt hám sizge tiyisli barlıq shejireler biraqola óshiriledi.', btn('Óshiriw', 'trash', 'dng sm', async () => { if (await UI.confirm('Akkaunt hám barlıq shejirelerińiz biraqola óshiriledi. Dawam etemiz be?', { ok: 'Óshiriw' })) { await Store.deleteAccount(); APP.logout(); } }))));
     return h('div', { class: 'page' }, head('Qáwipsizlik', 'Qáwipsizlik', 'Parol, PIN qulıp, kiriw tariyxı hám háreketler jurnalı.'),
-      h('div', { class: 'grid', style: { maxWidth: '920px' } }, h('div', { class: 'note', html: ic('shield') + '<span>Parollar PBKDF2 (150 000 qaytalaw) arqalı shifrlanadı — ashıq túrde hesh jerde saqlanbaydı.</span>' }), passCard, pinCard, sess, logCard, danger));
+      h('div', { class: 'grid', style: { maxWidth: '920px' } }, h('div', { class: 'note', html: ic('shield') + '<span>Parolıńız serverde shifrlanǵan túrde saqlanadı. Shejireńizdi tek siz hám ruqsat bergen adamlarıńız kóre aladı.</span>' }), passCard, pinCard, sess, logCard, danger));
   };
 
   /* =====================================================================

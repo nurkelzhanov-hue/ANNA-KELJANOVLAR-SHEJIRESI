@@ -39,21 +39,27 @@
       if (isReg && pass.value !== pass2.value) return fPass2.setError('Paroller sáykes emes');
       submit.disabled = true; submit.textContent = 'Tekserilmekte…';
       try {
-        if (isReg) await Store.register({ name: name.value, email: email.value, pass: pass.value });
-        else await Store.login({ email: email.value, pass: pass.value });
+        if (isReg) {
+          const r = await Store.register({ name: name.value, email: email.value, pass: pass.value });
+          if (r.needsConfirm) { submit.disabled = false; submit.textContent = 'Dizimnen ótiw'; return card.replaceChildren(h('h2', null, 'Emailińizdi tastıyıqlań'), h('p', { class: 'sub' }, `${email.value.trim()} mánziline hat jiberildi. Hattaǵı siltemeni basıń, keyin «Kiriw» arqalı kiriń.`), h('button', { class: 'btn pri full', type: 'button', onclick: () => { location.hash = '#/login'; PAGES.auth('login'); } }, 'Kiriw')); }
+        } else await Store.login({ email: email.value, pass: pass.value });
         done();
       } catch (err) { (isReg && /email/i.test(err.message) ? fEmail : fPass).setError(err.message); UI.hap('err'); submit.disabled = false; submit.textContent = isReg ? 'Dizimnen ótiw' : 'Kiriw'; }
     } },
       isReg ? fName : null, fEmail, fPass, isReg ? fPass2 : null, submit);
-    const tgUser = UI.inTG && UI.tg.initDataUnsafe && UI.tg.initDataUnsafe.user;
+    const tgUser = UI.inTG && UI.tg.initData && UI.tg.initDataUnsafe && UI.tg.initDataUnsafe.user;
+    const errBox = h('div', { style: { color: 'var(--danger)', minHeight: '18px', margin: '0 0 10px' } }, PAGES.authError || ''); PAGES.authError = '';
+    const forgot = h('button', { type: 'button', class: 'linkbtn', style: { margin: '-4px 0 12px', fontSize: '13px', background: 'none', border: 0, color: 'var(--gold)', cursor: 'pointer', textAlign: 'left' }, onclick: async () => { if (!Store.emailOk(email.value.trim())) return fEmail.setError('Aldın emailińizdi jazıń'); try { await Store.resetPassword(email.value); UI.toast('Parol tiklew hatı jiberildi'); } catch (e) { fEmail.setError(e.message); } } }, 'Parol umıttıńız ba?');
     const card = h('div', { class: 'auth-card' },
+      errBox,
       h('h2', null, isReg ? 'Dizimnen ótiw' : 'Xosh keldińiz'),
       h('p', { class: 'sub' }, isReg ? 'Akkaunt ashıp, shańaraǵıńızdıń shejiresin dúziwdi baslań.' : 'Shejireńizge kiriw ushın maǵlıwmatlarıńızdı jazıń.'),
-      tgUser ? [h('button', { class: 'btn sec tgbtn', type: 'button', onclick: () => { Store.tgLogin(tgUser); done(); } }, h('span', { html: ic('tg') }), `Telegram arqalı kiriw (${tgUser.first_name})`), h('div', { class: 'or' }, 'yamasa email menen')] : null,
+      tgUser ? [h('button', { class: 'btn sec tgbtn', type: 'button', onclick: async e => { e.currentTarget.disabled = true; try { await Store.tgLogin(UI.tg.initData); done(); } catch (err) { errBox.textContent = err.message; e.currentTarget.disabled = false; } } }, h('span', { html: ic('tg') }), `Telegram arqalı kiriw (${tgUser.first_name})`), h('div', { class: 'or' }, 'yamasa email menen')] : null,
       form,
+      isReg ? null : forgot,
       h('div', { class: 'switch-link' }, isReg ? 'Akkauntıńız bar ma? ' : 'Akkauntıńız joq pa? ',
         h('button', { type: 'button', onclick: () => { location.hash = isReg ? '#/login' : '#/register'; } }, isReg ? 'Kiriw' : 'Dizimnen ótiw')),
-      h('div', { class: 'note', style: { marginTop: '22px' }, html: ic('lock') + '<span>Parolıńız shifrlanıp saqlanadı. Házirgi versiyada maǵlıwmatlar usı qurılmanıń qorǵalǵan yadında turadı.</span>' }));
+      h('div', { class: 'note', style: { marginTop: '22px' }, html: ic('lock') + '<span>Maǵlıwmatlarıńız serverde qorǵalıp saqlanadı. Shejireńizdi tek siz hám ruqsat bergen adamlarıńız kóre aladı.</span>' }));
     const scr = h('div', { class: 'auth' },
       h('div', { class: 'auth-art' }, h('div', { class: 'orn-v dark l' }), h('div', { class: 'orn-v dark r' }),
         h('div', { html: ORN.emblem('emb-big') }), h('h1', null, 'SHEJIRE'),
@@ -86,9 +92,8 @@
     return h('div', { class: 'page' },
       h('div', { class: 'hero', style: { marginBottom: '24px' } }, h('div', { class: 'orn-v dark' }), h('div', { html: ORN.rays('rays') }), h('div', { html: ORN.emblem('hemb') }),
         h('div', { class: 'txt' }, h('div', { class: 'eb' }, 'Baslaw'), h('h1', null, 'Birinshi shejireńizdi ', h('em', null, 'dúziń')), h('p', null, 'Ata-babalarıńızdan baslap, shańaraq aǵzaların, fotosuwretlerdi hám tariyxıy waqıyalardı bir jerge jıynań.'))),
-      h('div', { class: 'grid g3' },
+      h('div', { class: 'grid g2' },
         opt('build', 'Bos shejire', 'Jańa shejireni nolden baslap dúziń hám adamlardı birim-birim qosıń.', PAGES.newTreeModal),
-        opt('tree', 'Anna Keljanovlar shejiresi', 'Burınnan tayarlanǵan Anna Keljanovlar shańaraǵınıń shejiresin júklep, onı dawam ettiriń.', () => { const t = Store.seedKeljanov(); UI.toast(`«${t.name}» júklendi`); location.hash = '#/'; APP.route(); }),
         opt('upload', 'Fayldan júklew', 'Aldın eksport etilgen SHEJIRE faylın (.json) júklep alıń.', importFile)));
   };
 
@@ -408,7 +413,7 @@
   /* ---------- Dizim kórinisi ---------- */
   function treeList({ t, F }) {
     const q = UI.input({ type: 'search', placeholder: 'Atı boyınsha izlew', class: 'inp grow' });
-    const kind = UI.select([['', 'Barlıq tuwıslıq túrleri'], ['blood', 'Qan tuwıslar'], ['m', 'Qan tuwıs (er)'], ['f', 'Qan tuwıs (hayal)'], ['kelin', 'Kelinler'], ['kuyew', 'Kúyew balalar']], '');
+    const kind = UI.select([['', 'Barlıq tuwıslıq túrleri'], ['blood', 'Áwladlar'], ['m', 'Áwlad (er)'], ['f', 'Áwlad (hayal)'], ['kelin', 'Kelinler'], ['kuyew', 'Kúyew balalar']], '');
     const life = UI.select([['', 'Hámmesi'], ['alive', 'Tiri'], ['dead', 'Qaytıs bolǵan']], '');
     const y1 = UI.input({ type: 'number', placeholder: 'Jıldan', style: { width: '110px' } }), y2 = UI.input({ type: 'number', placeholder: 'Jılǵa shekem', style: { width: '130px' } });
     const sort = UI.select([['gen', 'Áwlad boyınsha'], ['name', 'Atı boyınsha'], ['old', 'Úlkeninen'], ['young', 'Kishisinen']], 'gen');
@@ -454,7 +459,7 @@
   PAGES.members = ({ t, F, can }) => {
     const q = UI.input({ type: 'search', placeholder: 'Izlew: atı, jeri, ruwı', class: 'inp grow' });
     const gen = UI.select([['', 'Barlıq áwladlar'], ...Array.from({ length: F.maxDepth }, (_, i) => [String(i + 1), `${i + 1}-áwlad`])], '');
-    const kind = UI.select([['', 'Barlıǵı'], ['m', 'Qan tuwıs (er)'], ['f', 'Qan tuwıs (hayal)'], ['kelin', 'Kelinler'], ['kuyew', 'Kúyew balalar']], '');
+    const kind = UI.select([['', 'Barlıǵı'], ['m', 'Áwlad (er)'], ['f', 'Áwlad (hayal)'], ['kelin', 'Kelinler'], ['kuyew', 'Kúyew balalar']], '');
     const life = UI.select([['', 'Tiri hám qaytıs bolǵan'], ['alive', 'Tiri'], ['dead', 'Qaytıs bolǵan']], '');
     const grid = h('div', { class: 'grid g4' }), count = h('span', { class: 'muted', style: { fontSize: '13px' } });
     const draw = () => {
@@ -479,7 +484,8 @@
   /* =====================================================================
      ADAM PROFILI
      ===================================================================== */
-  PAGES.person = ({ t, F, r, can }) => {
+  PAGES.person = ({ t, F, r, can, canEditPerson }) => {
+    const ctxEdit = canEditPerson || (() => false);
     const p = t.people[r.arg];
     if (!p) return h('div', { class: 'page' }, h('div', { class: 'card empty' }, h('h3', null, 'Adam tabılmadı'), h('p', null, 'Bul adam óshirilgen yamasa basqa shejirede bolıwı múmkin.'), linkBtn('Aǵzalar dizimi', 'users', 'sec', '#/members')));
     const k = ENG.kindOf(t, F, p.id), m = F.meta[p.id], n = m && m.node;
@@ -496,7 +502,7 @@
       forme,
       h('div', { class: 'acts' },
         linkBtn('Shejirede kórsetiw', 'tree', 'pri', `#/tree?focus=${p.id}`),
-        can('edit') ? linkBtn('Ózgertiw', 'edit', 'sec', '#/edit/' + p.id) : null,
+        ctxEdit(p.id) ? linkBtn(can('edit') ? 'Ózgertiw' : 'Maǵlıwmatımdı kirgiziw', 'edit', 'sec', '#/edit/' + p.id) : null,
         h('a', { class: 'btn ghost', href: `#/kin?b=${p.id}${meId ? '&a=' + meId : ''}` }, h('span', { html: ic('heart') }), 'Tuwıslıq'),
         meId !== p.id ? btn('Bul — men', 'user', 'ghost', () => { meMap[t.id] = p.id; Store.setPref('meIn', meMap); UI.toast('Saylandı'); APP.route(); }) : null));
 

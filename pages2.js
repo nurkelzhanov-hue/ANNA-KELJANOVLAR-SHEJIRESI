@@ -15,6 +15,7 @@
   function personForm(ctx, editId) {
     const { t, r } = ctx;
     const ex = editId ? t.people[editId] : null;
+    const own = !!editId && !ctx.can('edit');   // tek óz kartochkasın ózgertiwshi
     const q = r.query;
     const d = ex ? Object.assign({}, ex) : { sex: q.get('sex') || 'm', fatherId: q.get('father') || '', motherId: q.get('mother') || '' };
     if (!ex && q.get('spouse') && t.people[q.get('spouse')]) d.sex = t.people[q.get('spouse')].sex === 'm' ? 'f' : 'm';
@@ -57,7 +58,7 @@
     const fFirst = UI.field('Atı', first, { req: true });
     const fBirth = UI.field('Tuwılǵan sánesi', birth, { hint: 'Tek jılın bilseńiz, jılın ǵana jazıń.' });
     const S = {
-      main: [fFirst, h('div', { class: 'frow' }, UI.field('Familiyası', last), UI.field('Ákesiniń atı', middle)), UI.field('Jınısı', sexSeg, { req: true }), UI.field('Fotosı', photoCtl)],
+      main: [fFirst, h('div', { class: 'frow' }, UI.field('Familiyası', last), UI.field('Ákesiniń atı', middle)), own ? null : UI.field('Jınısı', sexSeg, { req: true }), UI.field('Fotosı', photoCtl)],
       dates: [fBirth, UI.field('Tuwılǵan ornı', place), deadChk, deathWrap, h('div', { class: 'frow' }, UI.field('Ruwı', ruw), UI.field('Kásibi', job))],
       rels: [h('div', { class: 'frow' }, UI.field('Ákesi', father), UI.field('Anası', mother)), UI.field('Joldası', spouse), UI.field('Balaları', kids, { hint: 'Balalar ata-anası retinde usı adamǵa baylanadı.' })],
       bio: [UI.field('Ómirbayanı', bio), UI.field('Qosımsha maǵlıwmat', extra)],
@@ -78,10 +79,15 @@
     async function save() {
       if (!validate()) { UI.hap('err'); return; }
       const { data, rel } = collect();
-      if (newPhoto) { if (photo && String(photo).startsWith('im_')) await Store.delImg(photo); data.photo = await Store.putImg(newPhoto); }
+      if (newPhoto) { if (photo && String(photo).startsWith('im_')) await Store.delImg(photo); data.photo = await Store.putImg(newPhoto, t.id); }
       else data.photo = photo;
       if (!ex) data.id = undefined;
-      const p = Store.savePerson(t, data, rel);
+      let p;
+      if (own) {
+        const keep = ['first', 'last', 'middle', 'photo', 'birth', 'death', 'dead', 'place', 'deathPlace', 'ruw', 'job', 'bio', 'extra'], patch = {};
+        keep.forEach(k => { patch[k] = data[k]; });
+        try { p = await Store.updateOwnPerson(t, editId, patch); } catch (e) { UI.toast(e.message, 'err'); return; }
+      } else p = Store.savePerson(t, data, rel);
       if (!ex && childOf && t.people[childOf]) { const c = t.people[childOf]; if (sex === 'm') c.fatherId = p.id; else c.motherId = p.id; Store.touch(t); }
       UI.toast(ex ? 'Ózgerisler saqlandı' : `${SN(p)} shejirege qosıldı`);
       location.hash = '#/person/' + p.id;
@@ -91,13 +97,13 @@
       const rows = [['Atı-familiyası', [data.last, data.first, data.middle].filter(Boolean).join(' ')], ['Jınısı', data.sex === 'f' ? 'Hayal' : 'Er'], ['Tuwılǵan sánesi', ENG.fd(data.birth)], ['Tuwılǵan ornı', data.place], data.dead ? ['Qaytıs bolǵan', ENG.fd(data.death) || 'Awa'] : null, ['Ruwı', data.ruw], ['Kásibi', data.job], ['Ákesi', P[data.fatherId] && FN(P[data.fatherId])], ['Anası', P[data.motherId] && FN(P[data.motherId])], ['Joldası', P[rel.spouseId] && FN(P[rel.spouseId])], ['Balaları', rel.childIds.map(id => P[id] && SN(P[id])).filter(Boolean).join(', ')], ['Ómirbayanı', data.bio ? `${data.bio.slice(0, 80)}${data.bio.length > 80 ? '…' : ''}` : '']].filter(x => x && x[1]);
       return h('div', { class: 'review' }, rows.map(([a, b]) => h('div', null, h('span', null, a), h('b', null, b))));
     }
-    return { S, save, validate, review };
+    return { S, save, validate, review, own };
   }
 
   function addPage(ctx, editId) {
     const { t, can } = ctx;
     if (editId && !t.people[editId]) return h('div', { class: 'page' }, h('div', { class: 'card empty' }, h('h3', null, 'Adam tabılmadı')));
-    if (!can(editId ? 'edit' : 'add')) return noAccess(editId ? 'Maǵlıwmattı ózgertiw ushın «Redaktor» ruqsatı kerek.' : 'Adam qosıw ushın «Qosıwshı» yamasa «Redaktor» ruqsatı kerek.');
+    if (editId ? !ctx.canEditPerson(editId) : !can('add')) return noAccess(editId ? 'Maǵlıwmattı ózgertiw ushın «Redaktor» ruqsatı kerek.' : 'Adam qosıw ushın «Qosıwshı» yamasa «Redaktor» ruqsatı kerek.');
     const f = personForm(ctx, editId);
     let mode = editId ? 'quick' : Store.pref('addMode', 'wizard');
     const box = h('div');
@@ -115,7 +121,7 @@
     function drawQuick() {
       const sec = (title, els) => [h('div', { class: 'orn-rule', style: { margin: '6px 0 0', fontWeight: 800, fontSize: '11.5px', letterSpacing: '.16em', textTransform: 'uppercase' } }, title), ...els];
       box.replaceChildren(h('div', { class: 'card form-card' }, h('div', { class: 'orn-h beje', style: { borderRadius: '18px 18px 0 0' } }),
-        h('div', { class: 'body' }, sec('Tiykarǵı', f.S.main), sec('Sáneler hám orın', f.S.dates), sec('Baylanıslar', f.S.rels), sec('Ómirbayanı', f.S.bio)),
+        h('div', { class: 'body' }, sec('Tiykarǵı', f.S.main), sec('Sáneler hám orın', f.S.dates), f.own ? [] : sec('Baylanıslar', f.S.rels), sec('Ómirbayanı', f.S.bio)),
         h('div', { class: 'form-foot' }, editId ? linkBtn('Biykarlaw', null, 'ghost', '#/person/' + editId) : linkBtn('Biykarlaw', null, 'ghost', '#/tree'), btn('Saqlaw', 'check', 'pri', f.save))));
     }
     const draw = () => mode === 'wizard' ? drawWizard() : drawQuick();
@@ -168,7 +174,7 @@
       h('div', { class: 'pgrid', style: { gridTemplateColumns: 'repeat(auto-fill,minmax(90px,1fr))' } }, imgs.map(s => h('div', { class: 'ph-item', style: { cursor: 'default' } }, h('img', { src: s, alt: '' })))),
       h('div', { class: 'frow' }, UI.field('Jazıwı', caption), UI.field('Jılı', year)), UI.field('Fotodaǵı adamlar', ppl), UI.field('Tariyxı', note)],
       actions: [{ label: 'Biykarlaw', kind: 'ghost', onClick: c => c() }, { label: 'Arxivke saqlaw', kind: 'pri', onClick: async c => {
-        for (const s of imgs.reverse()) { const id = await Store.putImg(s); Store.saveItem(t, 'photos', { img: id, caption: caption.value.trim(), year: year.value.trim(), note: note.value.trim(), people: ppl.getValue() }, 'foto'); }
+        for (const s of imgs.reverse()) { const id = await Store.putImg(s, t.id); Store.saveItem(t, 'photos', { img: id, caption: caption.value.trim(), year: year.value.trim(), note: note.value.trim(), people: ppl.getValue() }, 'foto'); }
         c(); UI.toast('Fotolar arxivke qosıldı'); after && after();
       } }] });
   }
