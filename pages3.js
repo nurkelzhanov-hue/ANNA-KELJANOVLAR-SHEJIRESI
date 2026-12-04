@@ -1,5 +1,5 @@
 /* =====================================================================
-   BETLER (3): jeke profil, sazlawlar, habarlandırıwlar, bólisiw,
+   BETLER (3): jeke profil, sazlawlar, xabarlandırıwlar, bólisiw,
    qáwipsizlik, kóriw siltemesi
    ===================================================================== */
 (() => {
@@ -35,7 +35,7 @@
     // email qosıw (Telegram akkaunt ushın)
     let emailCard = null;
     if (!u.email) {
-      const em = UI.input({ type: 'email', placeholder: 'atiniz@mail.com' }), pw = UI.input({ type: 'password', placeholder: 'Keminde 8 belgi' });
+      const em = UI.input({ type: 'email', placeholder: 'email@gmail.com' }), pw = UI.input({ type: 'password', placeholder: 'Keminde 8 belgi' });
       const fe = UI.field('Email', em), fp = UI.field('Parol', pw);
       emailCard = h('div', { class: 'card pad', style: { display: 'grid', gap: '14px' } }, h('h2', { style: { margin: 0, fontFamily: 'var(--serif)', fontSize: '24px' } }, 'Email arqalı kiriw'),
         h('p', { class: 'muted', style: { margin: 0 } }, 'Email hám parol qossańız, saytqa Telegramsız da kire alasız.'),
@@ -90,8 +90,8 @@
       row('Shejirem bóliminiń kórinisi', 'Ashılǵanda qaysı kórinis tursın.', UI.seg([['tree', 'Aǵash'], ['list', 'Dizim']], Store.pref('treeView', 'tree'), v => Store.setPref('treeView', v))),
       row('Adam qosıw usılı', 'Jańa adam qosqanda baslanǵısh usıl.', UI.seg([['wizard', 'Qádembe-qádem'], ['quick', 'Bir bette']], Store.pref('addMode', 'wizard'), v => Store.setPref('addMode', v))),
       row('Jıynalǵan tarmaqlar', 'Shejire aǵashındaǵı barlıq jıynalǵan tarmaqlardı ashıw.', btn('Barlıǵın ashıw', null, 'ghost sm', () => { Store.setPref('collapsed', {}); UI.toast('Barlıq tarmaqlar ashıldı'); })));
-    const notif = cardH('Habarlandırıwlar', 'bell',
-      row('Tuwılǵan kúnler hám eske alıw kúnleri', '7 kún qalǵanda habarlandırıw kórsetiledi.', UI.toggle(Store.pref('notifyBdays', true), v => { Store.setPref('notifyBdays', v); APP.refreshChrome(); })));
+    const notif = cardH('Xabarlandırıwlar', 'bell',
+      row('Tuwılǵan kúnler hám eske alıw kúnleri', '7 kún qalǵanda xabarlandırıw kórsetiledi.', UI.toggle(Store.pref('notifyBdays', true), v => { Store.setPref('notifyBdays', v); APP.refreshChrome(); })));
     const lang = cardH('Til', 'book', row('Platforma tili', 'Barlıq menyu hám jazıwlar qaraqalpaq tilinde (latın jazıwı).', h('span', { class: 'tag' }, 'Qaraqalpaq (latın)')));
     const data = cardH('Maǵlıwmatlar', 'archive',
       row('Shejireni eksport etiw', t ? `«${t.name}» — fotolar menen birge .json faylı.` : 'Aktiv shejire joq.', btn('Júklep alıw', 'download', 'sec sm', () => { if (!t) return; UI.download(`shejire-${UI.norm(t.name).replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify(Store.exportTree(t))); UI.toast('Fayl tayarlandı'); }, { disabled: !t || null })),
@@ -105,7 +105,7 @@
       h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.6 } }, 'SHEJIRE — Qaraqalpaq xalqınıń ata-babalar tariyxın, milliy naǵısların hám shańaraq miyrasın sanlı túrde saqlawǵa arnalǵan platforma.'),
       h('p', { class: 'muted', style: { margin: 0 } }, 'Versiya 2.0 · Maǵlıwmatlar serverde qorǵalıp saqlanadı'),
       h('p', { style: { margin: 0, fontSize: '11px', letterSpacing: '.2em', color: 'var(--muted)' } }, 'BY KELJANOV NURMUXAMMEDDIN')));
-    return h('div', { class: 'page' }, head('Sazlawlar', 'Sazlawlar', 'Platformanıń kórinisi, habarlandırıwlar hám maǵlıwmatlar.'),
+    return h('div', { class: 'page' }, head('Sazlawlar', 'Sazlawlar', 'Platformanıń kórinisi, xabarlandırıwlar hám maǵlıwmatlar.'),
       h('div', { class: 'grid', style: { maxWidth: '920px' } }, look, work, notif, lang, data, about));
   };
 
@@ -124,9 +124,9 @@
     const sec = (title, list, empty) => h('div', { class: 'card', style: { marginBottom: '16px' } }, h('div', { style: { padding: '16px 18px 4px', fontSize: '11.5px', letterSpacing: '.16em', textTransform: 'uppercase', color: 'var(--gold)', fontWeight: 800 } }, title),
       list.length ? h('div', { style: { padding: '4px' } }, list.map(item)) : h('p', { class: 'muted', style: { padding: '0 18px 12px' } }, empty));
     return h('div', { class: 'page', style: { maxWidth: '860px' } },
-      head('Habarlandırıwlar', 'Habarlandırıwlar', 'Tuwılǵan kúnler, eske alıw kúnleri hám bólisiw boyınsha habarlar.', [all.some(n => !n.read) ? btn('Barlıǵın oqılǵan etiw', 'check', 'ghost', () => { Store.markRead(all.map(n => n.id)); APP.route(); }) : null]),
+      head('Xabarlandırıwlar', 'Xabarlandırıwlar', 'Tuwılǵan kúnler, eske alıw kúnleri hám bólisiw boyınsha xabarlar.', [all.some(n => !n.read) ? btn('Barlıǵın oqılǵan etiw', 'check', 'ghost', () => { Store.markRead(all.map(n => n.id)); APP.route(); }) : null]),
       sec('Jaqın sáneler (7 kún)', auto, 'Keyingi 7 kúnde tuwılǵan kún yamasa eske alıw kúni joq.'),
-      sec('Basqa habarlar', other, 'Habar joq.'));
+      sec('Basqa xabarlar', other, 'Xabar joq.'));
   };
 
   /* =====================================================================
@@ -139,7 +139,7 @@
     const redraw = () => APP.rerender();
     const fail = e => UI.toast(e.message || String(e), 'err');
 
-    /* ---- 1. Shejirege kiriw ruqsatları (tek iyesi) ---- */
+    /* ---- 1. Shejirege kiriw ruxsatları (tek iyesi) ---- */
     let access = null;
     if (owner) {
       const key = UI.input({ placeholder: 'Email, @username yamasa Telegram ID' });
@@ -148,17 +148,17 @@
       const tbody = h('tbody');
       (t.members || []).forEach(m => tbody.append(h('tr', { style: { cursor: 'default' } },
         h('td', null, h('b', null, m.key), h('div', { class: 'muted', style: { fontSize: '12px' } }, UI.timeAgo(m.addedAt))),
-        h('td', null, (() => { const sel = UI.select([['view', 'Kóriwshi'], ['add', 'Qosıwshı'], ['edit', 'Redaktor']], m.role, { class: 'inp role-sel' }); sel.addEventListener('change', async () => { try { await Store.shareTree(t, m.key, sel.value); UI.toast('Ruqsat ózgertildi'); } catch (e) { fail(e); } }); return sel; })()),
-        h('td', { style: { textAlign: 'right' } }, h('button', { class: 'ibtn', style: { width: '36px', height: '36px', color: 'var(--danger)', marginLeft: 'auto' }, 'aria-label': 'Ruqsattı alıp taslaw', html: ic('x'), onclick: async () => { if (await UI.confirm(`${m.key} ushın ruqsat alıp taslansın ba?`, { ok: 'Alıp taslaw' })) { try { await Store.unshareTree(t, m.key); redraw(); } catch (e) { fail(e); } } } })))));
+        h('td', null, (() => { const sel = UI.select([['view', 'Kóriwshi'], ['add', 'Qosıwshı'], ['edit', 'Redaktor']], m.role, { class: 'inp role-sel' }); sel.addEventListener('change', async () => { try { await Store.shareTree(t, m.key, sel.value); UI.toast('Ruxsat ózgertildi'); } catch (e) { fail(e); } }); return sel; })()),
+        h('td', { style: { textAlign: 'right' } }, h('button', { class: 'ibtn', style: { width: '36px', height: '36px', color: 'var(--danger)', marginLeft: 'auto' }, 'aria-label': 'Ruxsattı alıp taslaw', html: ic('x'), onclick: async () => { if (await UI.confirm(`${m.key} ushın ruxsat alıp taslansın ba?`, { ok: 'Alıp taslaw' })) { try { await Store.unshareTree(t, m.key); redraw(); } catch (e) { fail(e); } } } })))));
       if (!(t.members || []).length) tbody.append(h('tr', null, h('td', { colspan: 3 }, h('span', { class: 'muted' }, 'Házirshe shejireni tek siz kóresiz.'))));
-      access = cardH('Shejireni kóriw / redaktorlaw ruqsatı', 'users', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '14px' } },
-        h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, 'Bul ruqsat pútkil shejireni kóriwge (yamasa redaktorlawǵa) beriledi. Tuwısqanlarıńız tek óz maǵlıwmatın kirgizsin desańız, tómendegi «Óz maǵlıwmatın kirgiziw» bólimin paydalanıń.'),
-        h('div', { class: 'frow' }, fk, UI.field('Ruqsat', rl)),
-        h('div', null, btn('Ruqsat beriw', 'plus', 'pri', async () => { fk.setError(''); try { await Store.shareTree(t, key.value, rl.value); UI.toast('Ruqsat berildi'); redraw(); } catch (e) { fk.setError(e.message); } })),
-        h('div', { class: 'card', style: { overflowX: 'auto', boxShadow: 'none' } }, h('table', { class: 'ltable' }, h('thead', null, h('tr', null, h('th', null, 'Paydalanıwshı'), h('th', null, 'Ruqsat'), h('th', null, ''))), tbody))));
+      access = cardH('Shejireni kóriw / redaktorlaw ruxsatı', 'users', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '14px' } },
+        h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, 'Bul ruxsat pútkil shejireni kóriwge (yamasa redaktorlawǵa) beriledi. Tuwısqanlarıńız tek óz maǵlıwmatın kirgizsin desańız, tómendegi «Óz maǵlıwmatın kirgiziw» bólimin paydalanıń.'),
+        h('div', { class: 'frow' }, fk, UI.field('Ruxsat', rl)),
+        h('div', null, btn('Ruxsat beriw', 'plus', 'pri', async () => { fk.setError(''); try { await Store.shareTree(t, key.value, rl.value); UI.toast('Ruxsat berildi'); redraw(); } catch (e) { fk.setError(e.message); } })),
+        h('div', { class: 'card', style: { overflowX: 'auto', boxShadow: 'none' } }, h('table', { class: 'ltable' }, h('thead', null, h('tr', null, h('th', null, 'Paydalanıwshı'), h('th', null, 'Ruxsat'), h('th', null, ''))), tbody))));
     }
 
-    /* ---- 2. Óz kartochkasın toltırıw ruqsatı (hár adamǵa bólek) ---- */
+    /* ---- 2. Óz kartochkasın toltırıw ruxsatı (hár adamǵa bólek) ---- */
     const mine = t._myPersons || [];
     let grantCard = null;
     if (editor || mine.length) {
@@ -171,14 +171,14 @@
       const tbody = h('tbody');
       (t.grants || []).forEach(g => { const p = t.people[g.personId]; if (!p) return;
         tbody.append(h('tr', { style: { cursor: 'default' } }, h('td', null, h('b', null, Store.fullName(p))), h('td', null, g.key, h('div', { class: 'muted', style: { fontSize: '12px' } }, UI.timeAgo(g.addedAt))),
-          h('td', { style: { textAlign: 'right' } }, (editor || g.mine) ? h('button', { class: 'ibtn', style: { width: '36px', height: '36px', color: 'var(--danger)', marginLeft: 'auto' }, 'aria-label': 'Ruqsattı alıp taslaw', html: ic('x'), onclick: async () => { if (await UI.confirm(`${g.key} ushın ruqsat alıp taslansın ba?`, { ok: 'Alıp taslaw' })) { try { await Store.setPersonAccess(t, g.personId, g.key, false); redraw(); } catch (e) { fail(e); } } } }) : null))); });
+          h('td', { style: { textAlign: 'right' } }, (editor || g.mine) ? h('button', { class: 'ibtn', style: { width: '36px', height: '36px', color: 'var(--danger)', marginLeft: 'auto' }, 'aria-label': 'Ruxsattı alıp taslaw', html: ic('x'), onclick: async () => { if (await UI.confirm(`${g.key} ushın ruxsat alıp taslansın ba?`, { ok: 'Alıp taslaw' })) { try { await Store.setPersonAccess(t, g.personId, g.key, false); redraw(); } catch (e) { fail(e); } } } }) : null))); });
       if (!tbody.childNodes.length) tbody.append(h('tr', null, h('td', { colspan: 3 }, h('span', { class: 'muted' }, 'Házirshe hesh kimge berilmegen.'))));
-      grantCard = cardH('Óz maǵlıwmatın kirgiziw ruqsatı', 'user', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '14px' } },
+      grantCard = cardH('Óz maǵlıwmatın kirgiziw ruxsatı', 'user', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '14px' } },
         h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, editor
           ? 'Adamdı hám sol adamnıń email yamasa Telegramın kórsetiń. Ol kirgennen keyin tek óz kartochkasındaǵı maǵlıwmatlardı (atı, sánesi, ornı, fotosı, ómirbayanı) kirgize aladı. Basqa adamlardı, baylanıslardı hám shejireniń qalǵan bólimin ózgerte almaydı.'
-          : 'Siz óz jaqınlarıńızǵa (ata-anası, joldası, aǵa-inileri, balaları) ruqsat bere alasız: olar tek óz kartochkasındaǵı maǵlıwmatlardı kirgize aladı. Basqa nárseni ózgerte almaydı.'),
+          : 'Siz óz jaqınlarıńızǵa (ata-anası, joldası, aǵa-inileri, balaları) ruxsat bere alasız: olar tek óz kartochkasındaǵı maǵlıwmatlardı kirgize aladı. Basqa nárseni ózgerte almaydı.'),
         h('div', { class: 'frow' }, fw, fk),
-        h('div', null, btn('Ruqsat beriw', 'plus', 'pri', async () => { fw.setError(''); fk.setError(''); if (!who.getValue()) return fw.setError('Kartochkanı saylań'); try { await Store.setPersonAccess(t, who.getValue(), key.value, true); UI.toast('Ruqsat berildi'); redraw(); } catch (e) { fk.setError(e.message); } })),
+        h('div', null, btn('Ruxsat beriw', 'plus', 'pri', async () => { fw.setError(''); fk.setError(''); if (!who.getValue()) return fw.setError('Kartochkanı saylań'); try { await Store.setPersonAccess(t, who.getValue(), key.value, true); UI.toast('Ruxsat berildi'); redraw(); } catch (e) { fk.setError(e.message); } })),
         h('div', { class: 'card', style: { overflowX: 'auto', boxShadow: 'none' } }, h('table', { class: 'ltable' }, h('thead', null, h('tr', null, h('th', null, 'Kartochka'), h('th', null, 'Kimge'), h('th', null, ''))), tbody))));
     }
 
@@ -202,7 +202,7 @@
       };
       linkOut.append(btn('Kóriw siltemesin jasaw', 'link', 'pri', mkLink, { disabled: t.privacy !== 'link' || null }));
       linkCard = cardH('Silteme arqalı kóriw', 'link', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '14px' } },
-        row('Silteme arqalı bólisiwge ruqsat', 'Sóndirilgen bolsa (standart), shejireńiz tek ruqsat berilgen adamlarǵa kórinedi.', UI.toggle(t.privacy === 'link', v => { t.privacy = v ? 'link' : 'private'; Store.log(t, v ? 'Silteme arqalı bólisiw qosıldı' : 'Silteme arqalı bólisiw óshirildi', ''); Store.touch(t); APP.route(); })),
+        row('Silteme arqalı bólisiwge ruxsat', 'Sóndirilgen bolsa (standart), shejireńiz tek ruxsat berilgen adamlarǵa kórinedi.', UI.toggle(t.privacy === 'link', v => { t.privacy = v ? 'link' : 'private'; Store.log(t, v ? 'Silteme arqalı bólisiw qosıldı' : 'Silteme arqalı bólisiw óshirildi', ''); Store.touch(t); APP.route(); })),
         h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, 'Siltemede shejireniń tekst maǵlıwmatları boladı (fotolarsız). Siltemeni alǵan adam shejireni tek kóre aladı.'),
         linkOut));
       fileCard = cardH('Fayl arqalı bólisiw', 'archive', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '12px' } },
@@ -211,7 +211,7 @@
     }
     wrap.append(...[access, grantCard, linkCard, fileCard].filter(Boolean));
     return h('div', { class: 'page' },
-      head('Shejireni bólisiw', t.name, owner ? 'Kim kóre aladı hám kim óz maǵlıwmatın kirgize aladı — ózińiz basqarasız.' : `Sizdiń ruqsatıńız: ${Store.ROLE_NAMES[role]}.`), wrap);
+      head('Shejireni bólisiw', t.name, owner ? 'Kim kóre aladı hám kim óz maǵlıwmatın kirgize aladı — ózińiz basqarasız.' : `Sizdiń ruxsatıńız: ${Store.ROLE_NAMES[role]}.`), wrap);
   };
 
   /* =====================================================================
@@ -220,7 +220,7 @@
   PAGES.security = () => {
     const u = Store.me(), t = Store.activeTree();
     const old = UI.input({ type: 'password', autocomplete: 'current-password' }), nw = UI.input({ type: 'password', autocomplete: 'new-password', placeholder: 'Keminde 8 belgi' }), nw2 = UI.input({ type: 'password', autocomplete: 'new-password' });
-    const fo = UI.field('Házirgi parol', old), fn = UI.field('Jańa parol', nw), fn2 = UI.field('Jańa paroldi qaytalań', nw2);
+    const fo = UI.field('Házirgi parol', old), fn = UI.field('Jańa parol', nw), fn2 = UI.field('Jańa paroldı qaytalań', nw2);
     const passCard = cardH('Parol', 'lock', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '14px' } },
       u.hash ? [u.passChangedAt ? h('p', { class: 'muted', style: { margin: 0 } }, `Sońǵı ret ózgertilgen: ${UI.timeAgo(u.passChangedAt)}`) : null, fo, h('div', { class: 'frow' }, fn, fn2),
         h('div', null, btn('Paroldi ózgertiw', 'check', 'pri', async () => {
@@ -249,9 +249,9 @@
     }
     const danger = cardH('Akkaunt', 'user', h('div', { style: { padding: '0 0 8px' } },
       row('Akkaunttan shıǵıw', 'Usı qurılmadaǵı sessiyanı jabıw.', btn('Shıǵıw', 'logout', 'sec sm', async () => { if (await UI.confirm('Akkaunttan shıǵasız ba?', { ok: 'Shıǵıw', danger: false })) APP.logout(); })),
-      row('Akkaunttı óshiriw', 'Akkaunt hám sizge tiyisli barlıq shejireler biraqola óshiriledi.', btn('Óshiriw', 'trash', 'dng sm', async () => { if (await UI.confirm('Akkaunt hám barlıq shejirelerińiz biraqola óshiriledi. Dawam etemiz be?', { ok: 'Óshiriw' })) { await Store.deleteAccount(); APP.logout(); } }))));
+      row('Akkaunttı óshiriw', 'Akkaunt hám sizge tiyisli barlıq shejireler pútkilley óshiriledi.', btn('Óshiriw', 'trash', 'dng sm', async () => { if (await UI.confirm('Akkaunt hám barlıq shejirelerińiz pútkilley óshiriledi. Dawam etemiz be?', { ok: 'Óshiriw' })) { await Store.deleteAccount(); APP.logout(); } }))));
     return h('div', { class: 'page' }, head('Qáwipsizlik', 'Qáwipsizlik', 'Parol, PIN qulıp, kiriw tariyxı hám háreketler jurnalı.'),
-      h('div', { class: 'grid', style: { maxWidth: '920px' } }, h('div', { class: 'note', html: ic('shield') + '<span>Parolıńız serverde shifrlanǵan túrde saqlanadı. Shejireńizdi tek siz hám ruqsat bergen adamlarıńız kóre aladı.</span>' }), passCard, pinCard, sess, logCard, danger));
+      h('div', { class: 'grid', style: { maxWidth: '920px' } }, h('div', { class: 'note', html: ic('shield') + '<span>Parolıńız serverde shifrlanǵan túrde saqlanadı. Shejireńizdi tek siz hám ruxsat bergen adamlarıńız kóre aladı.</span>' }), passCard, pinCard, sess, logCard, danger));
   };
 
   /* =====================================================================
@@ -259,7 +259,7 @@
      ===================================================================== */
   PAGES.view = async (r) => {
     const app = $('#app');
-    app.replaceChildren(h('div', { class: 'page' }, h('div', { class: 'card empty' }, 'Júklenbekte…')));
+    app.replaceChildren(h('div', { class: 'page' }, h('div', { class: 'card empty' }, 'Júklenip atır…')));
     let t;
     try { t = await Store.unpackLink(r.arg); }
     catch (e) { app.replaceChildren(h('div', { class: 'page' }, h('div', { class: 'card empty' }, h('div', { html: ORN.emblem() }), h('h3', null, 'Silteme ashılmadı'), h('p', null, e.message || 'Silteme buzılǵan bolıwı múmkin.'), linkBtn('Bas betke ótiw', 'home', 'sec', '#/')))); return; }

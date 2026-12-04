@@ -557,3 +557,44 @@ select.inp { appearance: none; background-image: linear-gradient(45deg, transpar
 .pw-wrap .inp { padding-right: 48px; }
 .pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 10px; }
 .pw-eye:hover { color: var(--gold); }
+
+.ltable tr.gen-row, .ltable tr.gen-row:hover { cursor: default; }
+.ltable tr.gen-row td { background: color-mix(in srgb, var(--gold) 12%, transparent); color: var(--gold); font-family: var(--serif); font-weight: 600; font-size: 15px; letter-spacing: .02em; padding-top: 10px; padding-bottom: 10px; }
+
+/* Jazıw túri almastırıwshı (Lat / Кир) */
+.scr-sw { display: inline-flex; border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent); border-radius: 12px; overflow: hidden; height: 40px; background: transparent; }
+.scr-sw button { border: 0; background: transparent; color: var(--muted); font: 600 13px/1 var(--sans, inherit); padding: 0 12px; cursor: pointer; min-width: 44px; }
+.scr-sw button.on { background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--gold); }
+.scr-sw button:hover:not(.on) { color: var(--ink); }
+.auth { position: relative; }
+.scr-auth { position: absolute; top: 16px; right: 16px; z-index: 10; }
+@media (max-width: 640px) { .top-actions .scr-sw { height: 38px; } .top-actions .scr-sw button { padding: 0 9px; min-width: 38px; } }
+@media (max-width: 480px) {
+  .top-actions { gap: 4px; }
+  .top-actions .ibtn { width: 36px; height: 36px; }
+  .top-actions .scr-sw { height: 36px; border-radius: 10px; }
+  .top-actions .scr-sw button { padding: 0 7px; min-width: 32px; font-size: 12px; }
+  .logo b { font-size: 15px !important; letter-spacing: .1em !important; }
+  .logo svg, .logo img { width: 34px !important; height: 34px !important; }
+}
+@media (max-width: 380px) { .mlogo > span, .mlogo b, .mlogo small { display: none; } }
+
+.cpl { transform-origin: 50% 35%; backface-visibility: hidden; }
+
+/* ---- Ekranǵa sıyıw: telefon (Telegram ishinde de), planshet, kompyuter ---- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { max-width: 100%; overflow-x: clip; }
+.page, main, .card, .grid > *, .frow > * { min-width: 0; }
+.page { overflow-wrap: anywhere; }
+.page h1, .page h2, .page h3, .ph h1 { overflow-wrap: anywhere; hyphens: auto; }
+img, svg, canvas, video { max-width: 100%; }
+@media (max-width: 640px) {
+  .tlegend { left: 10px; right: 64px; bottom: 10px; gap: 4px; flex-wrap: wrap; }
+  .tlegend .tag { font-size: 9.5px; padding: 2px 6px; }
+  .tsel { left: 10px; right: 64px; top: 10px; }
+  .tbar { right: 10px; top: 10px; gap: 6px; }
+  .tbar button { width: 38px; height: 38px; }
+}
+@media (min-width: 641px) and (max-width: 1023px) {
+  .page { padding-left: 24px; padding-right: 24px; }
+}

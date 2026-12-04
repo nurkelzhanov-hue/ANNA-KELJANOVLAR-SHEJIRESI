@@ -51,8 +51,8 @@ window.APP = (() => {
           NAV.slice(7).map(([r, l, i]) => h('a', { href: '#/' + r, 'data-r': r, html: ic(i) + `<span>${l}</span>` })),
           h('a', { href: '#/share', 'data-r': 'share', html: ic('share') + '<span>Shejireni bólisiw</span>' }),
           h('a', { href: '#/security', 'data-r': 'security', html: ic('shield') + '<span>Qáwipsizlik</span>' }),
-          Store.isAdmin() ? h('a', { href: '#/admin', 'data-r': 'admin', html: ic('shield') + '<span>Admin paneli</span>' }) : null),
-        h('div', { class: 'side-foot' }, 'BY KELJANOV NURMUXAMMEDDIN')),
+          Store.isAdmin() ? h('a', { href: '#/admin', 'data-r': 'admin', html: ic('crown') + '<span>Admin paneli</span>' }) : null),
+        h('div', { class: 'side-foot' }, 'Avtorı: Keljanov Nurmuxammeddin')),
       h('div', { class: 'orn-v dark' }));
 
     const search = h('div', { class: 'gsearch', id: 'gsearch' },
@@ -63,8 +63,9 @@ window.APP = (() => {
         h('a', { class: 'mlogo', href: '#/', html: ORN.emblem('') + '<b>SHEJIRE</b>', style: { textDecoration: 'none', color: 'inherit' } }),
         search,
         h('div', { class: 'top-actions' },
+          SCRIPT.switcher(),
           h('button', { class: 'ibtn mob-search', 'aria-label': 'Izlew', html: ic('search'), onclick: () => { search.classList.add('open'); $('input', search).focus(); } }),
-          h('a', { class: 'ibtn', href: '#/notifications', 'aria-label': 'Habarlandırıwlar', id: 'bell', html: ic('bell') }),
+          h('a', { class: 'ibtn', href: '#/notifications', 'aria-label': 'Xabarlandırıwlar', id: 'bell', html: ic('bell') }),
           h('a', { class: 'ibtn hide-m', href: '#/settings', 'aria-label': 'Sazlawlar', html: ic('gear') }),
           h('button', { class: 'ubtn', id: 'ubtn', 'aria-label': 'Paydalanıwshı menyusı', onclick: userMenu }))),
       h('div', { class: 'orn-h' }));
@@ -122,17 +123,17 @@ window.APP = (() => {
   function userMenu() {
     const u = Store.me();
     const m = UI.modal({ title: u.name, body: h('div', { style: { display: 'grid', gap: '4px' } },
-      [['me', 'user', 'Jeke profil'], ['settings', 'gear', 'Sazlawlar'], ['security', 'shield', 'Qáwipsizlik'], ['share', 'share', 'Shejireni bólisiw'], ['notifications', 'bell', 'Habarlandırıwlar']].concat(Store.isAdmin() ? [['admin', 'shield', 'Admin paneli']] : []).map(([r, i, l]) =>
+      [['me', 'user', 'Jeke profil'], ['settings', 'gear', 'Sazlawlar'], ['security', 'shield', 'Qáwipsizlik'], ['share', 'share', 'Shejireni bólisiw'], ['notifications', 'bell', 'Xabarlandırıwlar']].concat(Store.isAdmin() ? [['admin', 'crown', 'Admin paneli']] : []).map(([r, i, l]) =>
         h('a', { class: 'pcard', href: '#/' + r, style: { textDecoration: 'none', color: 'inherit' }, onclick: () => m.close(), html: `<span class="ibtn" style="width:38px;height:38px">${ic(i)}</span><span class="t"><b>${l}</b></span>` })),
       h('button', { class: 'pcard', style: { color: 'var(--danger)' }, onclick: async () => { m.close(); if (await UI.confirm('Akkaunttan shıǵasız ba?', { ok: 'Shıǵıw' })) logout(); }, html: `<span class="ibtn" style="width:38px;height:38px;color:var(--danger)">${ic('logout')}</span><span class="t"><b>Shıǵıw</b></span>` })) });
   }
 
   function moreMenu() {
-    const items = [['members', 'users', 'Aǵzalar'], ['events', 'clock', 'Waqıyalar'], ['sources', 'book', 'Derekler'], ['kin', 'heart', 'Tuwıslıq'], ['share', 'share', 'Bólisiw'], ['notifications', 'bell', 'Habarlar'], ['me', 'user', 'Profil'], ['settings', 'gear', 'Sazlawlar'], ['security', 'shield', 'Qáwipsizlik']].concat(Store.isAdmin() ? [['admin', 'shield', 'Admin']] : []);
+    const items = [['members', 'users', 'Aǵzalar'], ['events', 'clock', 'Waqıyalar'], ['sources', 'book', 'Derekler'], ['kin', 'heart', 'Tuwıslıq'], ['share', 'share', 'Bólisiw'], ['notifications', 'bell', 'Xabarlar'], ['me', 'user', 'Profil'], ['settings', 'gear', 'Sazlawlar'], ['security', 'shield', 'Qáwipsizlik']].concat(Store.isAdmin() ? [['admin', 'crown', 'Admin']] : []);
     const m = UI.modal({ title: 'Barlıq bólimler', body: h('div', { class: 'more-grid' }, items.map(([r, i, l]) => h('a', { href: '#/' + r, onclick: () => m.close(), html: ic(i) + l }))) });
   }
 
-  /* ---------- Habarlandırıwlar (avtomat + saqlanǵan) ---------- */
+  /* ---------- Xabarlandırıwlar (avtomat + saqlanǵan) ---------- */
   function autoNotifs() {
     const out = []; if (!Store.pref('notifyBdays', true)) return out;
     Store.myTrees().forEach(t => Object.values(t.people).forEach(p => {
@@ -235,6 +236,10 @@ window.APP = (() => {
       const sp = UI.inTG && UI.tg.initDataUnsafe && UI.tg.initDataUnsafe.start_param;
       if (sp && !location.hash) location.hash = '#/person/' + sp;
       addEventListener('hashchange', route);
+      // Telefonda (ásirese Telegram ishinde) bet yoqarı-oń jaqqa jılıp ketpesin
+      const noSideScroll = () => { const se = document.scrollingElement; if (se && se.scrollLeft) se.scrollLeft = 0; };
+      addEventListener('scroll', noSideScroll, { passive: true }); addEventListener('hashchange', noSideScroll);
+      if (UI.inTG) UI.tg.onEvent('viewportChanged', () => { noSideScroll(); window.dispatchEvent(new Event('resize')); });
       if (/^#(access_token|error|type=)/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
       await route();
       if (Store.recovering()) recoveryModal();

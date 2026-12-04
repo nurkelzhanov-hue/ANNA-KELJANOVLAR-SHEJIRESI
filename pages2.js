@@ -7,7 +7,7 @@
   const PAGES = window.PAGES;
   const { head, btn, linkBtn } = PAGES._;
   const FN = Store.fullName, SN = Store.shortName;
-  const noAccess = (txt) => h('div', { class: 'page' }, h('div', { class: 'card empty' }, h('div', { html: ic('lock', 'emblem') }), h('h3', null, 'Ruqsat joq'), h('p', null, txt || 'Bul ámeldi orınlaw ushın shejire iyesinen ruqsat alıń.')));
+  const noAccess = (txt) => h('div', { class: 'page' }, h('div', { class: 'card empty' }, h('div', { html: ic('lock', 'emblem') }), h('h3', null, 'Ruxsat joq'), h('p', null, txt || 'Bul ámeldi orınlaw ushın shejire iyesinen ruxsat alıń.')));
 
   /* =====================================================================
      JAŃA ADAM QOSÍW / ÓZGERTIW
@@ -103,7 +103,7 @@
   function addPage(ctx, editId) {
     const { t, can } = ctx;
     if (editId && !t.people[editId]) return h('div', { class: 'page' }, h('div', { class: 'card empty' }, h('h3', null, 'Adam tabılmadı')));
-    if (editId ? !ctx.canEditPerson(editId) : !can('add')) return noAccess(editId ? 'Maǵlıwmattı ózgertiw ushın «Redaktor» ruqsatı kerek.' : 'Adam qosıw ushın «Qosıwshı» yamasa «Redaktor» ruqsatı kerek.');
+    if (editId ? !ctx.canEditPerson(editId) : !can('add')) return noAccess(editId ? 'Maǵlıwmattı ózgertiw ushın «Redaktor» ruxsatı kerek.' : 'Adam qosıw ushın «Qosıwshı» yamasa «Redaktor» ruxsatı kerek.');
     const f = personForm(ctx, editId);
     let mode = editId ? 'quick' : Store.pref('addMode', 'wizard');
     const box = h('div');
@@ -164,7 +164,7 @@
   };
   async function uploadFlow(t, after) {
     const files = await UI.filePick('image/*', true); if (!files.length) return;
-    UI.toast('Fotolar tayarlanbaqta…');
+    UI.toast('Fotolar tayarlanıp atır…');
     const imgs = [];
     for (const f of files.slice(0, 30)) { try { imgs.push(await UI.readImage(f, 1600)); } catch (_) {} }
     if (!imgs.length) return UI.toast('Fotolar oqılmadı', 'err');
@@ -279,12 +279,12 @@
             (x.people || []).length ? h('div', { class: 'chips', style: { marginTop: '10px' } }, x.people.filter(id => t.people[id]).map(id => h('a', { class: 'chip', href: '#/person/' + id, style: { textDecoration: 'none', color: 'inherit' } }, UI.avatar(t.people[id], 26), SN(t.people[id])))) : null),
           can('edit') ? h('div', { class: 'a' }, h('button', { class: 'ibtn', style: { width: '36px', height: '36px' }, 'aria-label': 'Ózgertiw', html: ic('edit'), onclick: () => srcModal(t, x, draw) }),
             h('button', { class: 'ibtn', style: { width: '36px', height: '36px', color: 'var(--danger)' }, 'aria-label': 'Óshiriw', html: ic('trash'), onclick: async () => { if (await UI.confirm('Derek óshirilsin be?', { ok: 'Óshiriw' })) { await Store.deleteItem(t, 'sources', x.id, 'derek'); draw(); } } })) : null); }));
-      if (!items.length) list.append(h('div', { class: 'card empty' }, h('div', { html: ic('book', 'emblem') }), h('h3', null, t.sources.length ? 'Hesh nárse tabılmadı' : 'Derekler ele joq'), h('p', null, 'Shejire maǵlıwmatları qayerden alınǵanın jazıń: hújjetler, úlkenlerdiń aytqanları, arxiv maǵlıwmatları.')));
+      if (!items.length) list.append(h('div', { class: 'card empty' }, h('div', { html: ic('book', 'emblem') }), h('h3', null, t.sources.length ? 'Hesh nárse tabılmadı' : 'Derekler ele joq'), h('p', null, 'Shejire maǵlıwmatları qaydan alınǵanın jazıń: hújjetler, úlkenlerdiń aytqanları, arxiv maǵlıwmatları.')));
     }
     [q, type].forEach(e => e.addEventListener('input', draw)); draw();
     return h('div', { class: 'page' },
       h('div', { class: 'src-head', style: { marginBottom: '20px' } }, h('div', { class: 'sawit-bg' }),
-        h('div', { style: { position: 'relative' } }, head('Maǵlıwmatlar hám derekler', 'Shejireniń derekleri', 'Hár bir maǵlıwmattıń qayerden alınǵanın saqlań — bul shejireniń isenimliligin arttıradı.', [can('add') ? btn('Derek qosıw', 'plus', 'pri', () => srcModal(t, null, draw)) : null]))),
+        h('div', { style: { position: 'relative' } }, head('Maǵlıwmatlar hám derekler', 'Shejireniń derekleri', 'Hár bir maǵlıwmattıń qaydan alınǵanın saqlań — bul shejireniń isenimliligin arttıradı.', [can('add') ? btn('Derek qosıw', 'plus', 'pri', () => srcModal(t, null, draw)) : null]))),
       h('div', { class: 'toolbar' }, q, type), list);
   };
   function srcModal(t, x, after) {

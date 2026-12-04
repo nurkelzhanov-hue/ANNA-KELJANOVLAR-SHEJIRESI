@@ -34,7 +34,7 @@ create table if not exists public.tree_members (
   primary key (tree_id, key)
 );
 
--- Hár adamǵa (kartochkaǵa) bólek ruqsat: usı adam tek óz kartochkasın ózgertedi
+-- Hár adamǵa (kartochkaǵa) bólek ruxsat: usı adam tek óz kartochkasın ózgertedi
 create table if not exists public.person_grants (
   tree_id text not null references public.trees(id) on delete cascade,
   person_id text not null,
@@ -215,7 +215,7 @@ language sql stable security definer set search_path = public as $$
     or exists (select 1 from person_grants g where g.tree_id = t.id and g.key = any(k.keys)));
 $$;
 
--- Ruqsat dizimi (iyesi/redaktor: hámmesi; qalǵanlar: tek óz bergenleri)
+-- Ruxsat dizimi (iyesi/redaktor: hámmesi; qalǵanlar: tek óz bergenleri)
 create or replace function public.get_tree_access(p_tree text)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare r text := tree_role(p_tree); is_full boolean;
@@ -233,27 +233,27 @@ create or replace function public.share_tree(p_tree text, p_key text, p_role tex
 returns void language plpgsql security definer set search_path = public as $$
 declare k text := norm_key(p_key); tname text; target uuid;
 begin
-  if tree_role(p_tree) <> 'owner' then raise exception 'Ruqsat joq'; end if;
-  if p_role not in ('view','add','edit') then raise exception 'Ruqsat túri nadurıs'; end if;
+  if tree_role(p_tree) <> 'owner' then raise exception 'Ruxsat joq'; end if;
+  if p_role not in ('view','add','edit') then raise exception 'Ruxsat túri nadurıs'; end if;
   if k !~ '^(@[a-z0-9_]{3,}|tg:[0-9]+|[^@\s]+@[^@\s]+\.[^@\s]{2,})$' then raise exception 'Email, @username yamasa Telegram ID jazıń'; end if;
   insert into tree_members(tree_id, key, role) values (p_tree, k, p_role)
     on conflict (tree_id, key) do update set role = excluded.role;
   select name into tname from trees where id = p_tree;
   select id into target from profiles where norm_key(email) = k or '@' || lower(tg_username) = k or 'tg:' || tg_id::text = k limit 1;
   if target is not null then
-    insert into notifs(user_id, data) values (target, jsonb_build_object('kind','share','title','«' || tname || '» shejiresine ruqsat berildi','text','Ruqsat: ' || p_role,'tree',p_tree,'at',(extract(epoch from now())*1000)::bigint));
+    insert into notifs(user_id, data) values (target, jsonb_build_object('kind','share','title','«' || tname || '» shejiresine ruxsat berildi','text','Ruxsat: ' || p_role,'tree',p_tree,'at',(extract(epoch from now())*1000)::bigint));
   end if;
 end $$;
 
 create or replace function public.unshare_tree(p_tree text, p_key text)
 returns void language plpgsql security definer set search_path = public as $$
 begin
-  if tree_role(p_tree) <> 'owner' then raise exception 'Ruqsat joq'; end if;
+  if tree_role(p_tree) <> 'owner' then raise exception 'Ruxsat joq'; end if;
   delete from tree_members where tree_id = p_tree and key = norm_key(p_key);
 end $$;
 
--- ---------- Adam kartochkasına ruqsat: iyesi/redaktor hámme adamǵa;
--- ruqsatlı adam tek óz kartochkasına hám jaqın tuwısqanlarına (ata-ana, joldas, aǵa-ini, bala) ----------
+-- ---------- Adam kartochkasına ruxsat: iyesi/redaktor hámme adamǵa;
+-- ruxsatlı adam tek óz kartochkasına hám jaqın tuwısqanlarına (ata-ana, joldas, aǵa-ini, bala) ----------
 create or replace function public.person_in_reach(p_tree text, p_target text)
 returns boolean language plpgsql stable security definer set search_path = public as $$
 declare people jsonb; g record; x jsonb; tgt jsonb;
@@ -278,25 +278,25 @@ create or replace function public.set_person_access(p_tree text, p_person text, 
 returns void language plpgsql security definer set search_path = public as $$
 declare r text := tree_role(p_tree); k text := norm_key(p_key); pname text; tname text; target uuid; ok boolean;
 begin
-  if r is null then raise exception 'Ruqsat joq'; end if;
+  if r is null then raise exception 'Ruxsat joq'; end if;
   if not exists (select 1 from trees where id = p_tree and data->'people' ? p_person) then raise exception 'Adam tabılmadı'; end if;
   ok := r in ('owner','edit') or person_in_reach(p_tree, p_person);
   if not p_on then
-    -- alıp taslaw: iyesi/redaktor yamasa ruqsattı ózi bergen adam
+    -- alıp taslaw: iyesi/redaktor yamasa ruxsattı ózi bergen adam
     if r in ('owner','edit') or exists (select 1 from person_grants where tree_id = p_tree and person_id = p_person and key = k and granted_by = auth.uid()) then
       delete from person_grants where tree_id = p_tree and person_id = p_person and key = k;
       return;
     end if;
-    raise exception 'Ruqsat joq';
+    raise exception 'Ruxsat joq';
   end if;
-  if not ok then raise exception 'Siz tek óz jaqın tuwısqanlarıńızǵa ruqsat bere alasız'; end if;
+  if not ok then raise exception 'Siz tek óz jaqın tuwısqanlarıńızǵa ruxsat bere alasız'; end if;
   if k !~ '^(@[a-z0-9_]{3,}|tg:[0-9]+|[^@\s]+@[^@\s]+\.[^@\s]{2,})$' then raise exception 'Email, @username yamasa Telegram ID jazıń'; end if;
   insert into person_grants(tree_id, person_id, key, granted_by) values (p_tree, p_person, k, auth.uid())
     on conflict (tree_id, person_id, key) do nothing;
   select name, data->'people'->p_person->>'first' into tname, pname from trees where id = p_tree;
   select id into target from profiles where norm_key(email) = k or '@' || lower(tg_username) = k or 'tg:' || tg_id::text = k limit 1;
   if target is not null then
-    insert into notifs(user_id, data) values (target, jsonb_build_object('kind','share','title','«' || tname || '» shejiresinde ' || coalesce(pname,'') || ' kartochkasın toltırıwǵa ruqsat berildi','text','Óz maǵlıwmatıńızdı kirgize alasız','tree',p_tree,'person',p_person,'at',(extract(epoch from now())*1000)::bigint));
+    insert into notifs(user_id, data) values (target, jsonb_build_object('kind','share','title','«' || tname || '» shejiresinde ' || coalesce(pname,'') || ' kartochkasın toltırıwǵa ruxsat berildi','text','Óz maǵlıwmatıńızdı kirgize alasız','tree',p_tree,'person',p_person,'at',(extract(epoch from now())*1000)::bigint));
   end if;
 end $$;
 
@@ -305,9 +305,9 @@ create or replace function public.update_own_person(p_tree text, p_person text, 
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare r text := tree_role(p_tree); clean jsonb; res jsonb;
 begin
-  if r is null then raise exception 'Ruqsat joq'; end if;
+  if r is null then raise exception 'Ruxsat joq'; end if;
   if r not in ('owner','edit') and not exists (select 1 from person_grants where tree_id = p_tree and person_id = p_person and key = any(my_keys())) then
-    raise exception 'Bul kartochkanı ózgertiwge ruqsat joq';
+    raise exception 'Bul kartochkanı ózgertiwge ruxsat joq';
   end if;
   select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) into clean
   from jsonb_each(p_patch) e

@@ -1,6 +1,6 @@
 /* =====================================================================
    MAǴLÍWMAT QATLAMÍ — Supabase (server). Barlıq akkauntlar, shejireler
-   hám ruqsatlar serverde saqlanadı; qorǵaw baza dárejesinde (RLS) isleydi.
+   hám ruxsatlar serverde saqlanadı; qorǵaw baza dárejesinde (RLS) isleydi.
    Brauzerde tek waqtınshalıq nusqa (keš) turadı: shıqqanda tazalanadı.
    ===================================================================== */
 window.Store = (() => {
@@ -14,7 +14,29 @@ window.Store = (() => {
   const rid = (p = '') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const blank = () => ({ v: 2, users: {}, trees: {}, notifs: {}, session: null, prefs: {} });
   let D = blank();
-  const errMsg = e => (e && (e.message || e.error_description || e.msg)) || String(e);
+  // Server qátelerin taza qaraqalpaqsha etip kórsetiw
+  const KK_ERR = [
+    [/rate limit|too many|over_email_send_rate_limit|email rate|security purposes/i, 'Poshtaǵa hat jiberiw sheklewi tolıp qaldı. Birazdan keyin qaytalań.'],
+    [/Failed to send a request to the Edge Function|Failed to fetch|NetworkError|Load failed|network/i, 'Serverge jalǵanıw múmkin bolmadı. Internetti tekserip qaytalań.'],
+    [/Invalid login credentials/i, 'Email yamasa parol qáte'],
+    [/Email not confirmed/i, 'Email tastıyıqlanbaǵan: poshtańızdaǵı hattaǵı siltemeni basıń'],
+    [/already registered|already been registered/i, 'Bul email menen akkaunt burınnan bar'],
+    [/Password should be at least|password.*(short|weak|least)/i, 'Parol keminde 8 belgiden turıwı kerek'],
+    [/same password|different from the old/i, 'Jańa parol eskisinen ózgeshe bolıwı kerek'],
+    [/Signups not allowed|signup.*disabled/i, 'Dizimnen ótiw házirshe óshirilgen'],
+    [/Auth session missing|not authenticated|not logged/i, 'Aldın akkauntqa kiriń'],
+    [/JWT|token.*(expired|invalid)|session.*(expired|not found)/i, 'Sessiya waqtı pitti, qaytadan kiriń'],
+    [/row-level security|permission denied|not allowed/i, 'Ruxsat joq'],
+    [/duplicate key|already exists/i, 'Bunday jazıw burın bar'],
+    [/Unable to validate email|invalid.*email/i, 'Email nadurıs jazılǵan'],
+  ];
+  const ENGLISH = /\b(the|failed|error|invalid|please|already|exceeded|must|cannot|unable|request|token|user|password|violates|constraint|permission|denied|function|edge|found|expired|missing|required|should|could|would|there|with|from|that|this)\b/i;
+  function errMsg(e) {
+    const raw = (e && (e.message || e.error_description || e.msg)) || String(e);
+    for (const [re, kk] of KK_ERR) if (re.test(raw)) return kk;
+    if (ENGLISH.test(raw)) { try { console.error('Server qátesi:', raw); } catch (_) {} return 'Kútilmegen qáte boldı. Qaytadan urınıp kóriń.'; }
+    return raw;
+  }
 
   /* ---------- Parol (PIN ushın, qurılmada) ---------- */
   async function hashPass(pass, salt) {
@@ -134,15 +156,7 @@ window.Store = (() => {
     (u.sessions = u.sessions || []).unshift({ at: Date.now(), method, ua: navigator.userAgent.slice(0, 120) });
     u.sessions.length = Math.min(u.sessions.length, 10); save();
   }
-  const mapAuthErr = e => {
-    const m = errMsg(e);
-    if (/invalid login/i.test(m)) return 'Email yamasa parol qáte';
-    if (/not confirmed/i.test(m)) return 'Email tastıyıqlanbaǵan: poshtańızdaǵı hattaǵı siltemeni basıń';
-    if (/already registered|already been registered/i.test(m)) return 'Bul email menen akkaunt burınnan bar';
-    if (/rate limit|too many/i.test(m)) return 'Kóp urınıs boldı, birazdan keyin qaytalań';
-    if (/password/i.test(m) && /least|short|weak/i.test(m)) return 'Parol keminde 8 belgiden turıwı kerek';
-    return m;
-  };
+  const mapAuthErr = e => errMsg(e);
   const needCfg = () => { if (!sb) throw new Error('Server sazlanbaǵan (config.js)'); };
   async function register({ name, email, pass }) {
     needCfg(); email = (email || '').trim().toLowerCase(); name = (name || '').trim();
@@ -151,6 +165,7 @@ window.Store = (() => {
     if ((pass || '').length < 8) throw new Error('Parol keminde 8 belgiden turıwı kerek');
     const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { name }, emailRedirectTo: location.origin + location.pathname } });
     if (error) throw new Error(mapAuthErr(error));
+    if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('Bul email menen akkaunt burınnan bar');
     if (!data.session) return { needsConfirm: true };
     await hydrate(data.session); startSession('email'); return { user: me() };
   }
@@ -162,7 +177,12 @@ window.Store = (() => {
   }
   async function callTg(body) {
     const { data, error } = await sb.functions.invoke(CFG.TG_FUNCTION || 'tg-auth', { body });
-    if (error) { let m = errMsg(error); try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
+    if (error) {
+      const st = error.context && error.context.status;
+      if (error.name === 'FunctionsFetchError' || st === 404) throw new Error('Telegram arqalı kiriw ele sazlanbaǵan: serverde «tg-auth» funkciyası joq yamasa baylanıs úzildi.');
+      let m = errMsg(error); try { m = (await error.context.json()).error || m; } catch (_) {}
+      throw new Error(errMsg({ message: m }));
+    }
     if (data && data.error) throw new Error(data.error);
     return data;
   }
@@ -222,7 +242,7 @@ window.Store = (() => {
   async function setPin(pin) { const u = me(); if (!pin) { delete u.pin; delete u.pinSalt; save(); return; } u.pinSalt = rid('p_'); u.pin = await hashPass(pin, u.pinSalt); save(); }
   async function checkPin(pin) { const u = me(); return !!u && !!u.pin && (await hashPass(pin, u.pinSalt)) === u.pin; }
 
-  /* ---------- Shejireler hám ruqsatlar ---------- */
+  /* ---------- Shejireler hám ruxsatlar ---------- */
   // self = tek óz kartochkasın ózgertiwshi (kórip aladı, qosa/óshire almaydı)
   const ROLES = { owner: 4, edit: 3, add: 2, view: 1, self: 1 };
   const ROLE_NAMES = { owner: 'Iyesi', edit: 'Redaktor', add: 'Qosıwshı', view: 'Kóriwshi', self: 'Óz maǵlıwmatın kirgiziwshi' };
@@ -329,8 +349,8 @@ window.Store = (() => {
     log(t, 'Óshirildi: ' + label, it.title || it.caption || ''); touch(t);
   }
 
-  /* ---------- Habarlandırıwlar ---------- */
-  function notify(uid, n) { // tek usı akkauntqa (basqa adamlarǵa habardı server jiberedi)
+  /* ---------- Xabarlandırıwlar ---------- */
+  function notify(uid, n) { // tek usı akkauntqa (basqa adamlarǵa xabardı server jiberedi)
     (D.notifs[uid] = D.notifs[uid] || []).unshift(Object.assign({ id: rid('n_'), at: Date.now(), read: false }, n));
   }
   const notifs = () => { const u = me(); return u ? (D.notifs[u.id] || []) : []; };
@@ -345,7 +365,7 @@ window.Store = (() => {
     setPref('readAuto', [...rs].slice(-500)); save();
   }
 
-  /* ---------- Bólisiw hám ruqsatlar (server arqalı) ---------- */
+  /* ---------- Bólisiw hám ruxsatlar (server arqalı) ---------- */
   async function loadAccess(t) {
     const { data, error } = await sb.rpc('get_tree_access', { p_tree: t.id });
     if (error) throw new Error(errMsg(error));
@@ -354,20 +374,20 @@ window.Store = (() => {
   async function shareTree(t, key, role) {
     if (!(key || '').trim()) throw new Error('Email, @username yamasa Telegram ID jazıń');
     await flush(); const { error } = await sb.rpc('share_tree', { p_tree: t.id, p_key: key, p_role: role });
-    if (error) throw new Error(errMsg(error)); log(t, 'Ruqsat berildi', `${memberKey(key)} — ${ROLE_NAMES[role]}`); touch(t); await loadAccess(t);
+    if (error) throw new Error(errMsg(error)); log(t, 'Ruxsat berildi', `${memberKey(key)} — ${ROLE_NAMES[role]}`); touch(t); await loadAccess(t);
   }
   async function unshareTree(t, key) {
     const { error } = await sb.rpc('unshare_tree', { p_tree: t.id, p_key: key }); if (error) throw new Error(errMsg(error));
-    log(t, 'Ruqsat alıp taslandı', key); touch(t); await loadAccess(t);
+    log(t, 'Ruxsat alıp taslandı', key); touch(t); await loadAccess(t);
   }
   async function setPersonAccess(t, personId, key, on) {
     if (on && !(key || '').trim()) throw new Error('Email, @username yamasa Telegram ID jazıń');
     await flush(); const { error } = await sb.rpc('set_person_access', { p_tree: t.id, p_person: personId, p_key: key, p_on: on });
     if (error) throw new Error(errMsg(error));
-    if (writable(t)) { log(t, on ? 'Kartochkaǵa ruqsat berildi' : 'Kartochkadan ruqsat alındı', `${shortName(t.people[personId])} — ${memberKey(key)}`); touch(t); }
+    if (writable(t)) { log(t, on ? 'Kartochkaǵa ruxsat berildi' : 'Kartochkadan ruxsat alındı', `${shortName(t.people[personId])} — ${memberKey(key)}`); touch(t); }
     await loadAccess(t);
   }
-  // Tek óz kartochkasın ózgertiw (server tek ruqsat etilgen maydanlardı qabıllaydı)
+  // Tek óz kartochkasın ózgertiw (server tek ruxsat etilgen maydanlardı qabıllaydı)
   async function updateOwnPerson(t, personId, patch) {
     await flush();
     const { data, error } = await sb.rpc('update_own_person', { p_tree: t.id, p_person: personId, p_patch: patch });

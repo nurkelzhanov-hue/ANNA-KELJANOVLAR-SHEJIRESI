@@ -24,7 +24,7 @@
   PAGES.auth = (mode) => {
     const isReg = mode === 'register';
     const name = UI.input({ autocomplete: 'name', placeholder: 'Mısalı: Nurmuxammeddin Keljanov' });
-    const email = UI.input({ type: 'email', autocomplete: 'email', placeholder: 'atiniz@mail.com', inputmode: 'email' });
+    const email = UI.input({ type: 'email', autocomplete: 'email', placeholder: 'email@gmail.com', inputmode: 'email' });
     const pass = UI.input({ type: 'password', autocomplete: isReg ? 'new-password' : 'current-password', placeholder: isReg ? 'Keminde 8 belgi' : 'Parolıńız' });
     const pass2 = UI.input({ type: 'password', autocomplete: 'new-password', placeholder: 'Paroldi qaytalań' });
     const fName = UI.field('Atı-familiyańız', name, { req: true }), fEmail = UI.field('Email', email, { req: true }), fPass = UI.field('Parol', pass, { req: true }), fPass2 = UI.field('Paroldi tastıyıqlań', pass2, { req: true });
@@ -37,7 +37,7 @@
       if (!Store.emailOk(email.value.trim())) return fEmail.setError('Email nadurıs jazılǵan');
       if (isReg && pass.value.length < 8) return fPass.setError('Parol keminde 8 belgiden turıwı kerek');
       if (isReg && pass.value !== pass2.value) return fPass2.setError('Paroller sáykes emes');
-      submit.disabled = true; submit.textContent = 'Tekserilmekte…';
+      submit.disabled = true; submit.textContent = 'Tekserilip atır…';
       try {
         if (isReg) {
           const r = await Store.register({ name: name.value, email: email.value, pass: pass.value });
@@ -49,7 +49,7 @@
       isReg ? fName : null, fEmail, fPass, isReg ? fPass2 : null, submit);
     const tgUser = UI.inTG && UI.tg.initData && UI.tg.initDataUnsafe && UI.tg.initDataUnsafe.user;
     const errBox = h('div', { style: { color: 'var(--danger)', minHeight: '18px', margin: '0 0 10px' } }, PAGES.authError || ''); PAGES.authError = '';
-    const forgot = h('button', { type: 'button', style: { margin: '-4px 0 12px', fontSize: '14px', background: 'none', border: 0, color: 'var(--gold)', cursor: 'pointer', textAlign: 'left', padding: 0 }, onclick: () => {
+    const forgot = h('button', { type: 'button', style: { margin: '12px 0 16px', fontSize: '14px', background: 'none', border: 0, color: 'var(--gold)', cursor: 'pointer', textAlign: 'left', padding: 0 }, onclick: () => {
       const em = UI.input({ type: 'email', value: email.value.trim(), placeholder: 'email@gmail.com', autocomplete: 'email' }); const fm = UI.field('Dizimnen ótken emailińiz', em);
       UI.modal({ title: 'Parolıńızdı tiklew', body: h('div', { style: { display: 'grid', gap: '12px' } }, h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, 'Emailińizge jańa parol qoyıw ushın silteme jiberiledi. Hat kelmese «Spam» papkasın da tekseriń.'), fm),
         actions: [{ label: 'Biykarlaw', kind: 'ghost', onClick: c => c() }, { label: 'Silteme jiberiw', kind: 'pri', onClick: async c => { fm.setError(''); try { await Store.resetPassword(em.value); c(); UI.toast('Hat jiberildi. Poshtańızdı tekseriń.'); } catch (e) { fm.setError(e.message); } } }] });
@@ -63,8 +63,9 @@
       isReg ? null : forgot,
       h('div', { class: 'switch-link' }, isReg ? 'Akkauntıńız bar ma? ' : 'Akkauntıńız joq pa? ',
         h('button', { type: 'button', onclick: () => { location.hash = isReg ? '#/login' : '#/register'; } }, isReg ? 'Kiriw' : 'Dizimnen ótiw')),
-      h('div', { class: 'note', style: { marginTop: '22px' }, html: ic('lock') + '<span>Maǵlıwmatlarıńız serverde qorǵalıp saqlanadı. Shejireńizdi tek siz hám ruqsat bergen adamlarıńız kóre aladı.</span>' }));
+      h('div', { class: 'note', style: { marginTop: '22px' }, html: ic('lock') + '<span>Maǵlıwmatlarıńız serverde qorǵalıp saqlanadı. Shejireńizdi tek siz hám ruxsat bergen adamlarıńız kóre aladı.</span>' }));
     const scr = h('div', { class: 'auth' },
+      h('div', { class: 'scr-auth' }, SCRIPT.switcher()),
       h('div', { class: 'auth-art' }, h('div', { class: 'orn-v dark l' }), h('div', { class: 'orn-v dark r' }),
         h('div', { html: ORN.emblem('emb-big') }), h('h1', null, 'SHEJIRE'),
         h('p', null, 'Qaraqalpaq xalqınıń ata-babalar tariyxın hám shańaraq miyrasın saqlaytuǵın sanlı platforma.'),
@@ -80,7 +81,7 @@
   PAGES.newTreeModal = () => {
     const name = UI.input({ placeholder: 'Mısalı: Qońıratlar shejiresi' });
     const f = UI.field('Shejire atı', name, { req: true });
-    UI.modal({ title: 'Jańa shejire', body: [f, h('p', { class: 'muted', style: { margin: 0 } }, 'Shejire tek sizge kórinedi. Keyin «Bólisiw» bóliminde basqalarǵa ruqsat bere alasız.')], actions: [
+    UI.modal({ title: 'Jańa shejire', body: [f, h('p', { class: 'muted', style: { margin: 0 } }, 'Shejire tek sizge kórinedi. Keyin «Bólisiw» bóliminde basqalarǵa ruxsat bere alasız.')], actions: [
       { label: 'Biykarlaw', kind: 'ghost', onClick: c => c() },
       { label: 'Dúziw', kind: 'pri', onClick: c => { if (!name.value.trim()) return f.setError('Atın jazıń'); Store.createTree(name.value); c(); UI.toast('Shejire dúzildi'); location.hash = '#/'; APP.route(); } }] });
   };
@@ -181,7 +182,7 @@
     const body = h('div');
     const draw = v => { Store.setPref('treeView', v); body.replaceChildren(v === 'tree' ? treeCanvas(ctx) : treeList(ctx)); };
     const page = h('div', { class: 'page' },
-      head('Shejirem', t.name, Object.keys(t.people).length ? 'Ata-babalar joqarıda, urpaqlar tómende. Adamdı basıp, profilin ashıń.' : null, [
+      head('Shejirem', t.name, Object.keys(t.people).length ? 'Eń úlken atadan baslań: adamdı basqanda balaları ashıladı, qayta basqanda profili ashıladı.' : null, [
         UI.seg([['tree', 'Aǵash'], ['list', 'Dizim']], view, draw),
         can('add') ? linkBtn('Adam qosıw', 'plus', 'pri', '#/add') : null]),
       body);
@@ -199,13 +200,13 @@
   function treeCanvas({ t, F, r }) {
     const meId = (Store.pref('meIn', {}) || {})[t.id];
     const openP = id => t._viewOnly ? PAGES.personModal(t, F, id) : (location.hash = '#/person/' + id);
-    const collapsed = new Set((Store.pref('collapsed', {}) || {})[t.id] || []);
+    const collapsed = new Set(F.order.filter(n => n.kids.length).map(n => n.p));   // dáslep tek tamır kórinedi, qalǵanı basqanda ashıladı
     const wrap = h('div', { class: 'tree-wrap' }), stage = h('div', { class: 'stage' });
     const svgNS = 'http://www.w3.org/2000/svg', edges = document.createElementNS(svgNS, 'svg'); edges.setAttribute('class', 'edges');
     stage.append(edges); wrap.append(stage);
     let T = { x: 0, y: 0, k: .85 }, W = 0, Hh = 0, sel = null;
     const vis = n => collapsed.has(n.p) ? [] : n.kids;
-    const elbow = (x1, y1, x2, y2) => { if (Math.abs(x2 - x1) < 1) return `M${x1} ${y1}V${y2}`; const my = (y1 + y2) / 2, rr = Math.min(12, Math.abs(x2 - x1) / 2, (y2 - y1) / 2), s = x2 > x1 ? 1 : -1; return `M${x1} ${y1}V${my - rr}Q${x1} ${my} ${x1 + s * rr} ${my}H${x2 - s * rr}Q${x2} ${my} ${x2} ${my + rr}V${y2}`; };
+    const elbow = (x1, y1, x2, y2) => { if (Math.abs(x2 - x1) < 1 || y2 - y1 < 28) return `M${x1} ${y1}L${x2} ${y2}`; const my = (y1 + y2) / 2, rr = Math.min(12, Math.abs(x2 - x1) / 2, (y2 - y1) / 2), s = x2 > x1 ? 1 : -1; return `M${x1} ${y1}V${my - rr}Q${x1} ${my} ${x1 + s * rr} ${my}H${x2 - s * rr}Q${x2} ${my} ${x2} ${my + rr}V${y2}`; };
     const card = id => { const p = t.people[id], k = ENG.kindOf(t, F, id);
       return h('button', { class: `tnode k-${k}${p.dead ? ' dead' : ''}${id === meId ? ' me' : ''}`, 'data-id': id, 'aria-label': FN(p) },
         UI.avatar(p, 62, k), h('b', null, SN(p)), h('small', null, ENG.years(p)), h('span', { class: 'tag' }, ENG.KIND_NAMES[k])); };
@@ -218,7 +219,9 @@
       stage.append(c); n._el = c;
       if (n.parent) { const pth = document.createElementNS(svgNS, 'path'); edges.append(pth); n._edge = pth; } else n._edge = null;
     });
-    function layout() {
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0;
+    function compute() {
       let vmax = 1;
       const measure = n => { const ks = vis(n); ks.forEach(measure); n.kw = ks.reduce((a, k) => a + k.w, 0) + GAP * Math.max(0, ks.length - 1); n.w = Math.max(n.cw, n.kw); };
       const place = (n, left) => { n.vis = true; vmax = Math.max(vmax, n.depth); n.cx = left + n.w / 2; n.y = PAD + (n.depth - 1) * (CH + LV); let x = left + (n.w - n.kw) / 2; vis(n).forEach(k => { place(k, x); x += k.w + GAP; }); };
@@ -226,12 +229,55 @@
       let x = PAD; F.roots.forEach(rt => { measure(rt); place(rt, x); x += rt.w + RGAP; });
       W = x - RGAP + PAD; Hh = PAD * 2 + vmax * CH + (vmax - 1) * LV + 20;
       stage.style.width = W + 'px'; stage.style.height = Hh + 'px'; edges.setAttribute('width', W); edges.setAttribute('height', Hh);
+      F.order.forEach(n => { if (n._fold) { const cl = collapsed.has(n.p); n._fold.classList.toggle('closed', cl); n._fold.textContent = cl ? '+' + n.desc : '−'; } });
+    }
+    function settle() {
       F.order.forEach(n => {
-        n._el.style.display = n.vis ? '' : 'none';
-        if (n.vis) n._el.style.cssText = `left:${n.cx - n.cw / 2}px;top:${n.y}px;width:${n.cw}px;height:${CH}px`;
-        if (n._edge) { n._edge.style.display = n.vis ? '' : 'none'; if (n.vis) n._edge.setAttribute('d', elbow(n.parent.cx, n.parent.y + CH, n.cx, n.y)); }
-        if (n._fold) { const cl = collapsed.has(n.p); n._fold.classList.toggle('closed', cl); n._fold.textContent = cl ? '+' + n.desc : '−'; }
+        const el = n._el;
+        if (n.vis) el.style.cssText = `left:${n.cx - n.cw / 2}px;top:${n.y}px;width:${n.cw}px;height:${CH}px`; else el.style.cssText = 'display:none';
+        if (n._edge) { n._edge.style.cssText = n.vis ? '' : 'display:none'; if (n.vis) n._edge.setAttribute('d', elbow(n.parent.cx, n.parent.y + CH, n.cx, n.y)); }
+        n.cxC = n.cx; n.yC = n.y; n.opC = n.vis ? 1 : 0; n.scC = 1; n.shown = n.vis;
       });
+    }
+    const E = { out3: p => 1 - Math.pow(1 - p, 3), in3: p => p * p * p, back: p => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); } };
+    const lerp = (a, b, p) => a + (b - a) * p;
+    // Ashılıw animaciyası: kartochkalar ata-anasınan «ushıp shıǵadı», hár áwlad ózgeshe usılda (gúllew / terbeliw / aylanıw)
+    function layout(animate) {
+      F.order.forEach(n => { if (n.cxC === undefined) { n.cxC = n.cx; n.yC = n.y; n.opC = 0; n.scC = 1; n.shown = false; } });
+      compute();
+      cancelAnimationFrame(raf);
+      if (!animate || reduceMotion || !F.order.some(n => n.shown)) { settle(); return; }
+      const t0 = performance.now(), items = [], st = new Map();
+      F.order.forEach(n => {
+        if (n.vis && !n.shown) {
+          const p = n.parent, base = p ? (st.get(p) || { cx: p.cxC, y: p.yC }) : { cx: n.cx, y: n.y };
+          const from = { cx: base.cx, y: base.y + 30, op: 0, sc: .3 }; st.set(n, from);
+          items.push({ n, from, to: { cx: n.cx, y: n.y, op: 1, sc: 1 }, kind: 'in', delay: Math.min((p ? p.kids.indexOf(n) : 0) * 70, 560), dur: 760, v: n.depth % 3 });
+          n.shown = true;
+        } else if (!n.vis && n.shown) {
+          let p = n.parent; while (p && !p.vis) p = p.parent;
+          const tg = p ? { cx: p.cx, y: p.y + 30 } : { cx: n.cxC, y: n.yC };
+          items.push({ n, from: { cx: n.cxC, y: n.yC, op: n.opC, sc: n.scC }, to: { cx: tg.cx, y: tg.y, op: 0, sc: .3 }, kind: 'out', delay: 0, dur: 380, v: 0 });
+        } else if (n.vis) {
+          items.push({ n, from: { cx: n.cxC, y: n.yC, op: n.opC, sc: n.scC }, to: { cx: n.cx, y: n.y, op: 1, sc: 1 }, kind: 'move', delay: 0, dur: 520, v: 0 });
+        }
+      });
+      const step = now => {
+        let alive = false;
+        items.forEach(it => {
+          const { n, from, to } = it; let p = (now - t0 - it.delay) / it.dur;
+          if (p < 1) alive = true; p = Math.max(0, Math.min(1, p));
+          const pos = it.kind === 'out' ? E.in3(p) : E.out3(p), scp = it.kind === 'in' ? E.back(p) : pos;
+          n.cxC = lerp(from.cx, to.cx, pos); n.yC = lerp(from.y, to.y, pos); n.opC = lerp(from.op, to.op, it.kind === 'in' ? Math.min(1, p * 2.4) : pos); n.scC = lerp(from.sc, to.sc, scp);
+          const el = n._el, r = 1 - E.out3(p);
+          let tf = `scale(${n.scC})`;
+          if (it.kind === 'in' && p < 1) { if (it.v === 1) tf += ` rotate(${-18 * r}deg)`; else if (it.v === 2) tf = `perspective(700px) rotateY(${90 * r}deg) ` + tf; }
+          el.style.cssText = `left:${n.cxC - n.cw / 2}px;top:${n.yC}px;width:${n.cw}px;height:${CH}px;opacity:${n.opC};transform:${tf}`;
+          if (n._edge) { const pp = n.parent; n._edge.style.cssText = `opacity:${n.opC}`; n._edge.setAttribute('d', elbow(pp.cxC, pp.yC + CH, n.cxC, n.yC)); }
+        });
+        if (alive) raf = requestAnimationFrame(step); else settle();
+      };
+      raf = requestAnimationFrame(step);
     }
     const apply = () => { stage.style.transform = `translate(${T.x}px,${T.y}px) scale(${T.k})`; };
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -240,8 +286,19 @@
     const zoomAt = (cx, cy, f) => { const nk = clamp(T.k * f, .1, 1.8), wx = (cx - T.x) / T.k, wy = (cy - T.y) / T.k; T.k = nk; T.x = cx - wx * nk; T.y = cy - wy * nk; clampPan(); apply(); };
     const focus = (n, k = .9, yf = .35) => { const vw = wrap.clientWidth, vh = wrap.clientHeight; T.k = k; T.x = vw / 2 - n.cx * k; T.y = vh * yf - (n.y + CH / 2) * k; anim(); clampPan(); apply(); };
     const fit = () => { const vw = wrap.clientWidth, vh = wrap.clientHeight; const k = clamp(Math.min((vw - 30) / W, (vh - 30) / Hh), .1, 1.1); T.k = k; T.x = (vw - W * k) / 2; T.y = (vh - Hh * k) / 2; anim(); apply(); };
-    function saveFold() { const all = Store.pref('collapsed', {}) || {}; all[t.id] = [...collapsed]; Store.setPref('collapsed', all); }
-    function expandTo(id) { let ch = false; for (let a = F.meta[id].node.parent; a; a = a.parent) if (collapsed.delete(a.p)) ch = true; if (ch) { saveFold(); layout(); } }
+    const saveFold = () => {};
+    function expandTo(id) { let ch = false; for (let a = F.meta[id].node.parent; a; a = a.parent) if (collapsed.delete(a.p)) ch = true; if (ch) layout(false); }
+    // Ashılǵan tarmaqtı ekranda kórsetiw: ata-ana hám balaları sıyatuǵın etip jılıstıradı
+    function reveal(n) {
+      const ks = vis(n), vw = wrap.clientWidth, vh = wrap.clientHeight;
+      let minX = n.cx - n.cw / 2, maxX = n.cx + n.cw / 2; ks.forEach(k => { minX = Math.min(minX, k.cx - k.cw / 2); maxX = Math.max(maxX, k.cx + k.cw / 2); });
+      const minY = n.y, maxY = n.y + CH + (ks.length ? LV + CH : 0), kmin = vw < 600 ? .5 : .4;
+      const kfit = Math.min((vw - 40) / (maxX - minX), (vh - 40) / (maxY - minY)), k = Math.min(T.k, Math.max(kfit, kmin));
+      T.k = k;
+      T.x = (maxX - minX) * k <= vw - 40 ? vw / 2 - (minX + maxX) / 2 * k : vw / 2 - n.cx * k;
+      T.y = (maxY - minY) * k <= vh - 40 ? (vh - (maxY - minY) * k) / 2 - minY * k : vh * .12 - minY * k;
+      anim(); clampPan(); apply();
+    }
     function highlight(nodes, cards = []) {
       $$('.tnode.sel', stage).forEach(e => e.classList.remove('sel'));
       wrap.classList.toggle('hl-on', !!nodes);
@@ -249,13 +306,13 @@
       cards.forEach(id => { const c = $(`.tnode[data-id="${id}"]`, stage); c && c.classList.add('sel'); });
     }
     const selbar = h('div', { class: 'tsel', hidden: true });
-    function select(id) {
+    function select(id, dim = false) {
       sel = id;
       if (!id) { highlight(null); selbar.hidden = true; return; }
       const n = F.meta[id].node, set = new Set();
       for (let a = n; a; a = a.parent) set.add(a);
       (function d(x) { set.add(x); x.kids.forEach(d); })(n);
-      highlight(set, [id]);
+      highlight(dim ? set : null, [id]);
       const p = t.people[id];
       selbar.replaceChildren(UI.avatar(p, 38, ENG.kindOf(t, F, id)), h('span', { class: 't' }, h('b', null, FN(p)), h('small', null, `${n.depth}-áwlad · ${ENG.years(p) || '—'}`)),
         btn('Profil', null, 'pri sm', () => openP(id)), h('button', { class: 'ibtn', style: { width: '36px', height: '36px' }, 'aria-label': 'Tazalaw', html: ic('x'), onclick: () => select(null) }));
@@ -289,9 +346,14 @@
     wrap.addEventListener('click', e => {
       if (moved > 6) return;
       const f = e.target.closest('.fold');
-      if (f) { const n = F.meta[f.dataset.fold].node, sx = n.cx * T.k + T.x, sy = n.y * T.k + T.y; collapsed.has(n.p) ? collapsed.delete(n.p) : collapsed.add(n.p); saveFold(); layout(); T.x = sx - n.cx * T.k; T.y = sy - n.y * T.k; clampPan(); apply(); if (sel) select(sel); UI.hap('sel'); return; }
+      if (f) { const n = F.meta[f.dataset.fold].node, sx = n.cx * T.k + T.x, sy = n.y * T.k + T.y; const was = collapsed.has(n.p); was ? collapsed.delete(n.p) : collapsed.add(n.p); layout(true); if (was) reveal(n); else { T.x = sx - n.cx * T.k; T.y = sy - n.y * T.k; clampPan(); apply(); } UI.hap('sel'); return; }
       const c = e.target.closest('.tnode');
-      if (c) { UI.hap('light'); if (sel === c.dataset.id) openP(c.dataset.id); else select(c.dataset.id); return; }
+      if (c) {
+        UI.hap('light'); const id = c.dataset.id, n = F.meta[id].node;
+        if (n.kids.length && collapsed.has(n.p)) { collapsed.delete(n.p); layout(true); reveal(n); select(id); return; }   // basqanda balaları ashıladı
+        if (sel === id) openP(id); else select(id);
+        return;
+      }
       if (!e.target.closest('.tbar,.tsel,.tlegend') && sel) select(null);
     });
 
@@ -309,12 +371,17 @@
         h('button', { 'aria-label': 'Úlkeytiw', html: ic('zin'), onclick: () => { zoomAt(...zc(), 1.3); anim(); } }),
         h('button', { 'aria-label': 'Kishireytiw', html: ic('zout'), onclick: () => { zoomAt(...zc(), 1 / 1.3); anim(); } }),
         h('button', { 'aria-label': 'Barlıǵın kórsetiw', html: ic('fit'), onclick: fit }),
+        h('button', { 'aria-label': 'Hámmesin ashıw yamasa jıynaw', html: ic('tree'), onclick: () => {
+          const any = F.order.some(n => n.kids.length && collapsed.has(n.p));
+          if (any) F.order.forEach(n => collapsed.delete(n.p)); else F.order.forEach(n => n.kids.length && collapsed.add(n.p));
+          layout(true); setTimeout(() => { any ? fit() : focus(F.roots[0], wrap.clientWidth < 600 ? .85 : .95, .2); }, 80);
+        } }),
         fsBtn,
         h('button', { 'aria-label': 'Súwret etip júklep alıw', html: ic('download'), onclick: () => exportPNG(t, F) })),
       h('div', { class: 'tlegend' }, ['m', 'f', 'kelin', 'kuyew'].map(k => h('span', { class: `tag k-${k}` }, ENG.KIND_NAMES[k]))),
       selbar);
 
-    layout();
+    layout(false);
     curCanvas = { wrap, clampApply: () => { clampPan(); apply(); } };
     requestAnimationFrame(() => {
       const q = r.query;
@@ -336,8 +403,8 @@
         }
       }
       const f = q.get('focus');
-      if (f && F.meta[f]) { expandTo(f); focus(F.meta[f].node, .95, .35); select(f); stage.classList.remove('anim'); return; }
-      if (W < wrap.clientWidth * 1.4) fit(); else focus(F.roots[0], wrap.clientWidth < 600 ? .8 : .95, .22);
+      if (f && F.meta[f]) { expandTo(f); focus(F.meta[f].node, .95, .35); select(f, true); stage.classList.remove('anim'); return; }
+      if (F.roots.length > 1) fit(); else focus(F.roots[0], wrap.clientWidth < 600 ? .85 : .95, .2);
       stage.classList.remove('anim');
     });
     return wrap;
@@ -345,7 +412,7 @@
 
   /* ---------- PNG eksport ---------- */
   async function exportPNG(t, F) {
-    UI.toast('Súwret tayarlanbaqta…');
+    UI.toast('Súwret tayarlanıp atır…');
     try { await document.fonts.ready; } catch (_) {}
     const vis = F.order.filter(n => n.vis);
     const HEAD = 140, FOOT = 60;
@@ -355,6 +422,7 @@
     const s = Math.max(.4, Math.min(2, Math.sqrt(15e6 / (W * H))));
     const cv = document.createElement('canvas'); cv.width = Math.round(W * s); cv.height = Math.round(H * s);
     const g = cv.getContext('2d'); g.scale(s, s);
+    { const ft = g.fillText.bind(g); g.fillText = (x, ...a) => ft(SCRIPT.t(String(x)), ...a); }   // kirill rejiminde súwret te kirillshe boladı
     const cs = getComputedStyle(document.documentElement), V = k => cs.getPropertyValue(k).trim();
     const ring = { m: V('--male'), f: V('--female'), kelin: V('--kelin'), kuyew: V('--kuyew') };
     const imgs = {};
@@ -371,7 +439,7 @@
     g.fillStyle = V('--ink'); g.font = '700 46px "Cormorant Garamond", Georgia, serif'; g.fillText(t.name, W / 2, 104);
     g.save(); g.translate(-minX, HEAD);
     g.strokeStyle = V('--gold'); g.globalAlpha = .5; g.lineWidth = 2;
-    const elbow = (x1, y1, x2, y2) => { if (Math.abs(x2 - x1) < 1) return `M${x1} ${y1}V${y2}`; const my = (y1 + y2) / 2, rr = Math.min(12, Math.abs(x2 - x1) / 2, (y2 - y1) / 2), sg = x2 > x1 ? 1 : -1; return `M${x1} ${y1}V${my - rr}Q${x1} ${my} ${x1 + sg * rr} ${my}H${x2 - sg * rr}Q${x2} ${my} ${x2} ${my + rr}V${y2}`; };
+    const elbow = (x1, y1, x2, y2) => { if (Math.abs(x2 - x1) < 1 || y2 - y1 < 28) return `M${x1} ${y1}L${x2} ${y2}`; const my = (y1 + y2) / 2, rr = Math.min(12, Math.abs(x2 - x1) / 2, (y2 - y1) / 2), sg = x2 > x1 ? 1 : -1; return `M${x1} ${y1}V${my - rr}Q${x1} ${my} ${x1 + sg * rr} ${my}H${x2 - sg * rr}Q${x2} ${my} ${x2} ${my + rr}V${y2}`; };
     vis.forEach(n => { if (n.parent) g.stroke(new Path2D(elbow(n.parent.cx, n.parent.y + CH, n.cx, n.y))); });
     g.globalAlpha = 1;
     const rr = (x, y, w, hh, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + hh, r); g.arcTo(x + w, y + hh, x, y + hh, r); g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };

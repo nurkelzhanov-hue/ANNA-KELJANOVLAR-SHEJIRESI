@@ -4,7 +4,7 @@ Aldınǵı versiyada barlıq maǵlıwmat **bir brauzerdiń ishinde** turatuǵın
 
 ## Papkalar
 - `site/` — GitHub Pages-qa júklenetuǵın sayt (tek usı papka).
-- `supabase/schema.sql` — baza (kesteler, ruqsatlar, admin).
+- `supabase/schema.sql` — baza (kesteler, ruxsatlar, admin).
 - `supabase/functions/tg-auth/` — Telegram arqalı kiriw.
 - `private/keljanov-seed.shejire.json` — Keljanovlar shejiresi (fotolar menen). **GitHub-qa JÚKLEMEŃ.**
 
@@ -22,19 +22,27 @@ Aldınǵı versiyada barlıq maǵlıwmat **bir brauzerdiń ishinde** turatuǵın
 6. **Admin:** `nurkelzhanov@gmail.com` penen dizimnen óting, emailińizdi tastıyıqlań, kiriń — menyuda **Admin paneli** payda boladı.
 7. **Keljanovlar shejiresi:** admin bolıp kirip, Admin paneli → «Fayldan shejire júklew» → `private/keljanov-seed.shejire.json`.
 
-## Ruqsat modeli
+## Ruxsat modeli
 | Rol | Ne isley aladı |
 |---|---|
 | Admin (`nurkelzhanov@gmail.com`) | Hámme paydalanıwshı hám shejire: kóredi, bloklaydı, óshiredi, iyesin ózgertedi |
-| Iyesi | Óz shejiresin tolıq basqaradı, basqalarǵa ruqsat beredi |
+| Iyesi | Óz shejiresin tolıq basqaradı, basqalarǵa ruxsat beredi |
 | Redaktor / Qosıwshı / Kóriwshi | Pútkil shejire boyınsha (ózgertedi / qosadı / tek kóredi) |
 | **Óz maǵlıwmatın kirgiziwshi** | Shejireni kóredi, **tek óz kartochkasın** ózgerte aladı (atı, sánesi, ornı, fotosı, ómirbayanı). Baylanıslardı, basqa adamlardı ózgerte almaydı |
 
-«Óz maǵlıwmatın kirgiziw» ruqsatın iyesi hár adamǵa email, @username yamasa Telegram ID boyınsha beredi (**Bólisiw** beti). Ruqsat alǵan adam óz **jaqın tuwısqanlarına** (ata-ana, joldas, aǵa-ini, bala) sol usıl menen ruqsat bere aladı — olar da tek óz kartochkasın toltıradı.
-Basqa adam kirgende sizdiń shejireńiz **kórinbeydi** — server ruqsatsız maǵlıwmat bermeydi.
+«Óz maǵlıwmatın kirgiziw» ruxsatın iyesi hár adamǵa email, @username yamasa Telegram ID boyınsha beredi (**Bólisiw** beti). Ruxsat alǵan adam óz **jaqın tuwısqanlarına** (ata-ana, joldas, aǵa-ini, bala) sol usıl menen ruxsat bere aladı — olar da tek óz kartochkasın toltıradı.
+Basqa adam kirgende sizdiń shejireńiz **kórinbeydi** — server ruxsatsız maǵlıwmat bermeydi.
 
 ## Eskertiw
 - Redaktor / Qosıwshı rolleri pútkil shejirege jazadı; tek «óz maǵlıwmatın kirgiziwshi» roli serverde kartochka dárejesinde qatań sheklengen.
 - «Silteme arqalı kóriw» (standart sóndirilgen) shejireni siltemeniń ishine jazadı — bunı qosqanda silteme alǵan hárkim kóre aladı.
 - Eski GitHub repo ashıq bolsa, aldın júklengen `keljanov.js` hám fotolar tariyxta (history) qaladı: repo-nı jabıq qılıń yamasa jańa repo dúziń.
-- «Qan tuwıs» ornına shejirede **«Áwlad»** sózi qollanıldı (`engine.js` → `KIND_NAMES`).
+- «Qan tuwıs» ornına shejirede **«Shańaraq ulı / Shańaraq qızı»** sózi qollanıldı (`engine.js` → `KIND_NAMES`).
+
+
+## Qosımsha sazlawlar (tájiriybede tabılǵan máseleler)
+**1. Dizimnen ótiw «Kóp urınıs boldı» dep turǵanda.** Supabase-tiń ózgeshe emaili saatına tek bir neshe hat jiberedi. Sheshimi: Authentication → Sign In / Providers → Email → **«Confirm email» sóndiriń**. Dizimnen ótken adam birden kiredi, hat kerek emes. (Admin akkauntı aldın jaratılıp bolǵan bolıwı shárt.)
+
+**2. Parol tiklew haty kelmese.** Authentication → **SMTP Settings** → Enable custom SMTP: Host `smtp.gmail.com`, Port `465`, User `nurkelzhanov@gmail.com`, Password = Google **App password** (Google akkaunt → Qáwipsizlik → 2 basqıshlı tekseriw → App passwords), Sender email = sol email, Sender name = SHEJIRE. Keyin Authentication → Rate Limits ten hat sanın kóteriń. Hatlar «Spam» papkasına túsiwi múmkin.
+
+**3. Telegram arqalı kiriw («Edge Function» qátesi).** Supabase → Edge Functions → Deploy a new function → Via Editor → atı `tg-auth` → `supabase/functions/tg-auth/index.ts` mazmunın qoyıp Deploy. Funkciya sazlawlarında **Enforce JWT verification** sóndirilsin. Edge Functions → Secrets → `BOT_TOKEN` = @BotFather bergen token.
