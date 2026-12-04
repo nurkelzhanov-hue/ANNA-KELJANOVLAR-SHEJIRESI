@@ -66,12 +66,23 @@ window.Store = (() => {
       { id: r.id, name: r.name, ownerId: r.owner_id, createdAt: Date.parse(r.created_at), updatedAt: Date.parse(r.updated_at), members: [], grants: [], _role: r.role, _myPersons: r.my_persons || [] });
     D.trees[t.id] = t; synced[t.id] = treeSig(t); return t;
   }
+  const fireImgs = () => document.dispatchEvent(new Event('store-images'));
+  let imgReady = Promise.resolve();
+  // Súwretler ekran shıqqannan keyin, bólek-bólek (6 dana) júklenedi; aldın aǵashtaǵı adamlardıń súwretleri
   async function loadImages(treeIds) {
-    const u = me(); const q = [];
-    q.push(sb.from('images').select('id,data').is('tree_id', null).eq('owner_id', u.id));
-    if (treeIds.length) q.push(sb.from('images').select('id,data').in('tree_id', treeIds));
-    for (const r of await Promise.all(q)) (r.data || []).forEach(i => IMG.set(i.id, i.data));
+    const u = me(); if (!u) return;
+    const a = await sb.from('images').select('id,data').is('tree_id', null).eq('owner_id', u.id);
+    (a.data || []).forEach(i => IMG.set(i.id, i.data)); fireImgs();
+    const want = [], seen = new Set();
+    const add = id => { if (id && String(id).startsWith('im_') && !seen.has(id) && !IMG.has(id)) { seen.add(id); want.push(id); } };
+    treeIds.forEach(tid => { const t = D.trees[tid]; if (!t) return; Object.values(t.people).forEach(p => add(p.photo)); });
+    treeIds.forEach(tid => { const t = D.trees[tid]; if (t) (t.photos || []).forEach(p => add(p.img)); });
+    for (let i = 0; i < want.length; i += 6) {
+      const r = await sb.from('images').select('id,data').in('id', want.slice(i, i + 6));
+      (r.data || []).forEach(x => IMG.set(x.id, x.data)); fireImgs();
+    }
   }
+  const imagesReady = () => imgReady;
   async function hydrate(session) {
     const uid = session.user.id;
     const { data: p, error } = await sb.from('profiles').select('*').eq('id', uid).single();
@@ -84,7 +95,7 @@ window.Store = (() => {
     isAdminFlag = ad.data === true;
     (tr.data || []).forEach(addTreeRow);
     D.notifs[uid] = (nt.data || []).map(r => Object.assign({}, r.data, { id: r.id, read: r.read, at: r.data.at || Date.parse(r.created_at) }));
-    await loadImages(Object.keys(D.trees));
+    imgReady = loadImages(Object.keys(D.trees)).catch(() => {});   // kútpeymiz: ekran birden shıǵadı
   }
   async function load() {
     if (!configured) return D;
@@ -130,7 +141,7 @@ window.Store = (() => {
     let changed = false; const ids = new Set(data.map(r => r.id));
     for (const r of data) { const old = D.trees[r.id]; if (!old || synced[r.id] !== JSON.stringify([r.name, (() => { const x = addTreeRowDry(r); return treeData(x); })()]) || old._role !== r.role) { addTreeRow(r); changed = true; } }
     for (const id of Object.keys(D.trees)) if (!ids.has(id) && !(isAdminFlag && D.trees[id]._opened)) { delete D.trees[id]; delete synced[id]; changed = true; }
-    if (changed) { await loadImages(Object.keys(D.trees)); listeners.forEach(f => f()); }
+    if (changed) { imgReady = loadImages(Object.keys(D.trees)).catch(() => {}); listeners.forEach(f => f()); }
     return changed;
   }
   function addTreeRowDry(r) { return Object.assign({ people: {}, photos: [], events: [], sources: [], log: [], privacy: 'private', link: null }, r.data || {}); }
@@ -408,7 +419,7 @@ window.Store = (() => {
       if (!D.trees[id]) {
         const { data, error } = await sb.from('trees').select('*').eq('id', id).single(); if (error) throw new Error(errMsg(error));
         const t = addTreeRow(Object.assign({ role: 'owner', my_persons: [] }, data)); t._opened = true;
-        const r = await sb.from('images').select('id,data').eq('tree_id', id); (r.data || []).forEach(i => IMG.set(i.id, i.data));
+        imgReady = loadImages([id]).catch(() => {});
       }
       setActive(id); return D.trees[id];
     },
@@ -477,7 +488,7 @@ window.Store = (() => {
 
   return {
     configured, load, flush, refresh, onChange, rid, get D() { return D; }, get loadError() { return loadError; },
-    putImg, delImg, imgSrc, emailOk,
+    putImg, delImg, imgSrc, imagesReady, emailOk,
     me, register, login, tgLogin, linkTelegram, logout, changePass, setNewPass, resetPassword, setEmail, updateMe, deleteAccount, isAdmin, recovering, ADMIN_EMAIL,
     pref, setPref, setPin, checkPin,
     ROLES, ROLE_NAMES, roleIn, can, canEditPerson, myTrees, activeTree, setActive, setViewTree, createTree, deleteTree, touch, log,

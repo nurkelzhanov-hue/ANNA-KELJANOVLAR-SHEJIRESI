@@ -151,7 +151,7 @@
       const items = t.photos.filter(ph => (!who || (ph.people || []).includes(who)) && (!s || UI.norm([ph.caption, ph.note, ph.year, ...(ph.people || []).map(id => t.people[id] && FN(t.people[id]))].join(' ')).includes(s)))
         .sort(sort.value === 'old' ? (a, b) => (+a.year || 9999) - (+b.year || 9999) : sort.value === 'young' ? (a, b) => (+b.year || 0) - (+a.year || 0) : (a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       grid.replaceChildren(...items.map(ph => h('button', { class: 'ph-item', onclick: () => PAGES.lightbox(t, ph.id, draw) },
-        h('img', { src: Store.imgSrc(ph.img), alt: ph.caption || 'Foto', loading: 'lazy' }),
+        h('img', { src: Store.imgSrc(ph.img) || undefined, 'data-ref': ph.img, alt: ph.caption || 'Foto', loading: 'lazy', decoding: 'async' }),
         (ph.caption || ph.year) ? h('div', { class: 'cap' }, ph.year ? h('small', null, ph.year + '-jıl') : null, ph.caption || '') : null)));
       if (!items.length) grid.append(h('div', { class: 'card empty', style: { gridColumn: '1/-1' } }, h('div', { html: ic('archive', 'emblem') }), h('h3', null, t.photos.length ? 'Hesh nárse tabılmadı' : 'Arxiv ele bos'), h('p', null, 'Shańaraq fotosuwretlerin, hújjetlerdiń súwretlerin júklep, adamlardı belgileń.')));
     }
@@ -185,7 +185,7 @@
     let m;
     const draw = () => {
       const ph = list[i];
-      body.replaceChildren(...[h('img', { class: 'lb-img', src: Store.imgSrc(ph.img), alt: ph.caption || '' }),
+      body.replaceChildren(...[h('img', { class: 'lb-img', src: Store.imgSrc(ph.img) || undefined, 'data-ref': ph.img, alt: ph.caption || '' }),
         h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' } },
           btn('', 'chevL', 'ghost sm', () => { i = (i - 1 + list.length) % list.length; draw(); }, { 'aria-label': 'Aldıńǵı' }),
           h('div', { style: { textAlign: 'center', flex: 1 } }, h('b', null, ph.caption || 'Jazıwsız foto'), h('div', { class: 'muted', style: { fontSize: '13px' } }, [ph.year && ph.year + '-jıl', `${i + 1} / ${list.length}`].filter(Boolean).join(' · '))),

@@ -86,19 +86,53 @@ window.UI = (() => {
   const hap = (t = 'light') => { try { if (!tgv('6.1')) return; if (t === 'sel') tg.HapticFeedback.selectionChanged(); else if (t === 'ok' || t === 'err') tg.HapticFeedback.notificationOccurred(t === 'ok' ? 'success' : 'error'); else tg.HapticFeedback.impactOccurred(t); } catch (_) {} };
 
   /* ---------- Avatar ---------- */
+  // Kishi súwretler (thumbnail): úlken súwretti hár ret qayta shıǵarmaw ushın bir ret kishireytip eslep qalamız
+  const thumbCache = new Map(), thumbQ = []; let thumbBusy = false;
+  function pumpThumbs() {
+    if (thumbBusy || !thumbQ.length) return; thumbBusy = true;
+    const { src, px, res } = thumbQ.shift();
+    const done = v => { res(v); thumbBusy = false; (window.requestIdleCallback || (f => setTimeout(f, 25)))(pumpThumbs); };
+    const img = new Image(); img.decoding = 'async';
+    img.onload = () => {
+      try {
+        const m = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = px;
+        c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, px, px);
+        done(c.toDataURL('image/jpeg', .8));
+      } catch (_) { done(src); }
+    };
+    img.onerror = () => done(src); img.src = src;
+  }
+  function thumbFor(ref, src, px) {
+    if (!src || src.length < 14000 || !String(ref).startsWith('im_')) return Promise.resolve(src);
+    const key = ref + ':' + px;
+    if (!thumbCache.has(key)) thumbCache.set(key, new Promise(res => { thumbQ.push({ src, px, res }); pumpThumbs(); }));
+    return thumbCache.get(key);
+  }
   function avatar(p, size = 48, kind) {
     const k = kind || (p && p.sex === 'f' ? 'f' : 'm');
     const el = h('div', { class: `av k-${k}` });
     el.style.setProperty('--s', size + 'px');
     const init = () => (((p && p.first) || '?')[0] + ((p && p.last) || ' ')[0]).trim().toUpperCase();
-    const src = p && Store.imgSrc(p.photo);
-    if (src) {
-      const img = h('img', { src, alt: '', loading: 'lazy', decoding: 'async' });
-      img.onerror = () => { img.remove(); el.textContent = init(); };
-      el.append(img);
-    } else el.textContent = init();
+    const bucket = size <= 64 ? 128 : size <= 110 ? 224 : 0;
+    const put = s => {
+      let img = el.querySelector('img');
+      if (!img) { el.textContent = ''; img = h('img', { alt: '', decoding: 'async' }); img.onerror = () => { img.remove(); el.textContent = init(); }; el.append(img); }
+      img.src = s;
+    };
+    el._draw = () => {
+      const src = p && Store.imgSrc(p.photo);
+      if (!src) { if (!el.firstChild) el.textContent = init(); if (p && p.photo && String(p.photo).startsWith('im_')) el.dataset.ref = p.photo; return; }   // súwret ele serverden kelmegen: keyin avtomat qoyıladı
+      el.removeAttribute('data-ref');
+      if (bucket) { if (!el.firstChild) el.textContent = init(); thumbFor(p.photo, src, bucket).then(put); } else put(src);
+    };
+    el._draw();
     return el;
   }
+  // Súwretler serverden bólek-bólek keledi: kelgenshe baslı ekran kútpeydi
+  document.addEventListener('store-images', () => {
+    document.querySelectorAll('.av[data-ref]').forEach(e => e._draw && e._draw());
+    document.querySelectorAll('img[data-ref]').forEach(i => { const s = Store.imgSrc(i.dataset.ref); if (s) { i.src = s; i.removeAttribute('data-ref'); } });
+  });
 
   /* ---------- Toast ---------- */
   function toast(msg, type) {

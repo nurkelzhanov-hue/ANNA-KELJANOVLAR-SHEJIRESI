@@ -207,7 +207,7 @@
         linkOut));
       fileCard = cardH('Fayl arqalı bólisiw', 'archive', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '12px' } },
         h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.55 } }, 'Fotolar menen birge tolıq shejireni fayl etip saqlań yamasa jiberiń. Alǵan adam «Fayldan júklew» arqalı óz akkauntına qosadı.'),
-        h('div', null, btn('Faylın júklep alıw', 'download', 'sec', () => { UI.download(`shejire-${UI.norm(t.name).replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify(Store.exportTree(t))); Store.log(t, 'Fayl eksport etildi', ''); Store.touch(t); }))));
+        h('div', null, btn('Faylın júklep alıw', 'download', 'sec', async () => { await Store.imagesReady(); UI.download(`shejire-${UI.norm(t.name).replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify(Store.exportTree(t))); Store.log(t, 'Fayl eksport etildi', ''); Store.touch(t); }))));
     }
     wrap.append(...[access, grantCard, linkCard, fileCard].filter(Boolean));
     return h('div', { class: 'page' },

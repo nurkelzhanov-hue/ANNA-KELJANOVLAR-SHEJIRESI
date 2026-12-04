@@ -53,6 +53,7 @@ window.SCRIPT = (() => {
   const skipEl = el => !el || SKIP_TAGS.has(el.tagName) || (el.closest && el.closest('[data-notr]'));
 
   function doText(n) {
+    if (mode === 'lat' && !store.has(n)) return;   // latın rejimde ózgertiletuǵın nárse joq
     if (skipEl(n.parentElement)) return;
     const cur = n.data; let rec = store.get(n);
     if (!rec || rec.out !== cur) rec = { src: cur, out: cur };           // tekst syrtqı kodtan ózgergen
@@ -61,6 +62,7 @@ window.SCRIPT = (() => {
     if (n.data !== out) n.data = out;
   }
   function doAttrs(el) {
+    if (mode === 'lat' && !astore.has(el)) return;
     if (skipEl(el)) return;
     let rec = astore.get(el); if (!rec) astore.set(el, rec = {});
     for (const a of ATTRS) {

@@ -235,47 +235,56 @@
       F.order.forEach(n => {
         const el = n._el;
         if (n.vis) el.style.cssText = `left:${n.cx - n.cw / 2}px;top:${n.y}px;width:${n.cw}px;height:${CH}px`; else el.style.cssText = 'display:none';
-        if (n._edge) { n._edge.style.cssText = n.vis ? '' : 'display:none'; if (n.vis) n._edge.setAttribute('d', elbow(n.parent.cx, n.parent.y + CH, n.cx, n.y)); }
+        if (n._edge) { n._edge.style.cssText = n.vis ? '' : 'display:none'; n._edge.classList.remove('efade'); if (n.vis) { n._edge.setAttribute('d', elbow(n.parent.cx, n.parent.y + CH, n.cx, n.y)); if (fadeSet.has(n)) n._edge.classList.add('efade'); } }
         n.cxC = n.cx; n.yC = n.y; n.opC = n.vis ? 1 : 0; n.scC = 1; n.shown = n.vis;
       });
     }
     const E = { out3: p => 1 - Math.pow(1 - p, 3), in3: p => p * p * p, back: p => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); } };
     const lerp = (a, b, p) => a + (b - a) * p;
     // Ashılıw animaciyası: kartochkalar ata-anasınan «ushıp shıǵadı», hár áwlad ózgeshe usılda (gúllew / terbeliw / aylanıw)
+    const LITE = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4 || (UI.inTG && /Android/i.test(navigator.userAgent));
+    let fadeSet = new Set();
     function layout(animate) {
       F.order.forEach(n => { if (n.cxC === undefined) { n.cxC = n.cx; n.yC = n.y; n.opC = 0; n.scC = 1; n.shown = false; } });
       compute();
       cancelAnimationFrame(raf);
       if (!animate || reduceMotion || !F.order.some(n => n.shown)) { settle(); return; }
-      const t0 = performance.now(), items = [], st = new Map();
+      // Tezlik: kartochkalardıń ornı (left/top) bir ret qoyıladı, animaciya tek transform/opacity arqalı (GPU) isleydi
+      stage.classList.add('tw');
+      const t0 = performance.now(), items = [], st = new Map(); fadeSet = new Set();
       F.order.forEach(n => {
+        const el = n._el, pos = `left:${n.cx - n.cw / 2}px;top:${n.y}px;width:${n.cw}px;height:${CH}px`;
         if (n.vis && !n.shown) {
           const p = n.parent, base = p ? (st.get(p) || { cx: p.cxC, y: p.yC }) : { cx: n.cx, y: n.y };
           const from = { cx: base.cx, y: base.y + 30, op: 0, sc: .3 }; st.set(n, from);
-          items.push({ n, from, to: { cx: n.cx, y: n.y, op: 1, sc: 1 }, kind: 'in', delay: Math.min((p ? p.kids.indexOf(n) : 0) * 70, 560), dur: 760, v: n.depth % 3 });
+          el.style.cssText = pos + ';opacity:0';
+          items.push({ n, from, to: { cx: n.cx, y: n.y, op: 1, sc: 1 }, kind: 'in', delay: Math.min((p ? p.kids.indexOf(n) : 0) * (LITE ? 40 : 70), LITE ? 300 : 560), dur: LITE ? 520 : 760, v: LITE ? n.depth % 2 : n.depth % 3 });
           n.shown = true;
         } else if (!n.vis && n.shown) {
           let p = n.parent; while (p && !p.vis) p = p.parent;
           const tg = p ? { cx: p.cx, y: p.y + 30 } : { cx: n.cxC, y: n.yC };
-          items.push({ n, from: { cx: n.cxC, y: n.yC, op: n.opC, sc: n.scC }, to: { cx: tg.cx, y: tg.y, op: 0, sc: .3 }, kind: 'out', delay: 0, dur: 380, v: 0 });
+          items.push({ n, from: { cx: n.cxC, y: n.yC, op: n.opC, sc: n.scC }, to: { cx: tg.cx, y: tg.y, op: 0, sc: .3 }, kind: 'out', delay: 0, dur: LITE ? 260 : 380, v: 0 });
         } else if (n.vis) {
-          items.push({ n, from: { cx: n.cxC, y: n.yC, op: n.opC, sc: n.scC }, to: { cx: n.cx, y: n.y, op: 1, sc: 1 }, kind: 'move', delay: 0, dur: 520, v: 0 });
+          const moved = Math.abs(n.cxC - n.cx) > .5 || Math.abs(n.yC - n.y) > .5 || n.opC !== 1 || n.scC !== 1;
+          if (!moved) return;
+          el.style.left = (n.cx - n.cw / 2) + 'px'; el.style.top = n.y + 'px'; el.style.width = n.cw + 'px'; el.style.height = CH + 'px';
+          items.push({ n, from: { cx: n.cxC, y: n.yC, op: n.opC, sc: n.scC }, to: { cx: n.cx, y: n.y, op: 1, sc: 1 }, kind: 'move', delay: 0, dur: LITE ? 380 : 520, v: 0 });
         }
+        if (n._edge && items.length && items[items.length - 1].n === n) { n._edge.style.opacity = 0; fadeSet.add(n); }
       });
+      if (!items.length) { stage.classList.remove('tw'); settle(); return; }
       const step = now => {
         let alive = false;
-        items.forEach(it => {
+        for (const it of items) {
           const { n, from, to } = it; let p = (now - t0 - it.delay) / it.dur;
           if (p < 1) alive = true; p = Math.max(0, Math.min(1, p));
           const pos = it.kind === 'out' ? E.in3(p) : E.out3(p), scp = it.kind === 'in' ? E.back(p) : pos;
           n.cxC = lerp(from.cx, to.cx, pos); n.yC = lerp(from.y, to.y, pos); n.opC = lerp(from.op, to.op, it.kind === 'in' ? Math.min(1, p * 2.4) : pos); n.scC = lerp(from.sc, to.sc, scp);
-          const el = n._el, r = 1 - E.out3(p);
-          let tf = `scale(${n.scC})`;
-          if (it.kind === 'in' && p < 1) { if (it.v === 1) tf += ` rotate(${-18 * r}deg)`; else if (it.v === 2) tf = `perspective(700px) rotateY(${90 * r}deg) ` + tf; }
-          el.style.cssText = `left:${n.cxC - n.cw / 2}px;top:${n.yC}px;width:${n.cw}px;height:${CH}px;opacity:${n.opC};transform:${tf}`;
-          if (n._edge) { const pp = n.parent; n._edge.style.cssText = `opacity:${n.opC}`; n._edge.setAttribute('d', elbow(pp.cxC, pp.yC + CH, n.cxC, n.yC)); }
-        });
-        if (alive) raf = requestAnimationFrame(step); else settle();
+          let tf = `translate3d(${(n.cxC - n.cx).toFixed(1)}px,${(n.yC - n.y).toFixed(1)}px,0) scale(${n.scC.toFixed(3)})`;
+          if (it.kind === 'in' && p < 1) { const r = 1 - E.out3(p); if (it.v === 1) tf += ` rotate(${(-18 * r).toFixed(1)}deg)`; else if (it.v === 2) tf = `perspective(700px) rotateY(${(90 * r).toFixed(1)}deg) ` + tf; }
+          n._el.style.transform = tf; n._el.style.opacity = n.opC.toFixed(3);
+        }
+        if (alive) raf = requestAnimationFrame(step); else { stage.classList.remove('tw'); settle(); }
       };
       raf = requestAnimationFrame(step);
     }
@@ -414,6 +423,7 @@
   async function exportPNG(t, F) {
     UI.toast('Súwret tayarlanıp atır…');
     try { await document.fonts.ready; } catch (_) {}
+    try { await Store.imagesReady(); } catch (_) {}
     const vis = F.order.filter(n => n.vis);
     const HEAD = 140, FOOT = 60;
     const minX = Math.min(...vis.map(n => n.cx - n.cw / 2)) - 40, maxX = Math.max(...vis.map(n => n.cx + n.cw / 2)) + 40;
