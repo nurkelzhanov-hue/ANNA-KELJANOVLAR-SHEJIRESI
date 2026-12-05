@@ -29,7 +29,7 @@ async function verify(initData: string, bot: string) {
   let diff = 0;
   for (let i = 0; i < calc.length; i++) diff |= calc.charCodeAt(i) ^ hash.charCodeAt(i);
   if (diff) throw new Error("Telegram maǵlıwmatı jaramsız");
-  if (Date.now() / 1000 - Number(p.get("auth_date") || 0) > 86400) throw new Error("Telegram sessiyası eskirgen, qayta ashıń");
+  if (Date.now() / 1000 - Number(p.get("auth_date") || 0) > 3600) throw new Error("Telegram sessiyası eskirgen, qayta ashıń");
   return JSON.parse(p.get("user") || "{}");
 }
 

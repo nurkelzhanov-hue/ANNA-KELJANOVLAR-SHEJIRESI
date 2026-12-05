@@ -222,7 +222,7 @@ window.APP = (() => {
     if (UI.inTG) { try { UI.tg.ready(); UI.tg.expand(); if (UI.tgv('7.7')) UI.tg.disableVerticalSwipes(); UI.tg.onEvent('themeChanged', applyTheme); UI.tg.BackButton.onClick(() => { if (!UI.closeTop()) history.length > 1 ? history.back() : go(''); }); } catch (_) {} }
     const t0 = performance.now();
     if (!Store.configured) return setupScreen();
-    await Store.load();
+    await Store.load({ tgId: UI.inTG && UI.tg.initDataUnsafe && UI.tg.initDataUnsafe.user ? UI.tg.initDataUnsafe.user.id : null });
     if (Store.loadError) PAGES.authError = Store.loadError;
     applyTheme();
     const showLoader = !Store.me() || Store.pref('loader', true);
@@ -240,7 +240,7 @@ window.APP = (() => {
       const noSideScroll = () => { const se = document.scrollingElement; if (se && se.scrollLeft) se.scrollLeft = 0; };
       addEventListener('scroll', noSideScroll, { passive: true }); addEventListener('hashchange', noSideScroll);
       if (UI.inTG) UI.tg.onEvent('viewportChanged', () => { noSideScroll(); window.dispatchEvent(new Event('resize')); });
-      if (/^#(access_token|error|type=)/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+      if (/^#(access_token|error|type=|tgWebApp)/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
       await route();
       if (Store.recovering()) recoveryModal();
       setInterval(async () => { if (document.hidden || !Store.me()) return; const ch = await Store.refresh(); const nm = parse().name; if (ch && !UI.hasModal() && !['add', 'edit'].includes(nm)) route(); }, 60000);

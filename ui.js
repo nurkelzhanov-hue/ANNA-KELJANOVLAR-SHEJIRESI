@@ -81,7 +81,9 @@ window.UI = (() => {
 
   /* ---------- Telegram ---------- */
   const tg = window.Telegram && window.Telegram.WebApp;
-  const inTG = !!(tg && tg.platform && tg.platform !== 'unknown');
+  // Telegram ishinde ekenimizdi anıq tekseremiz: kóshirilgen siltemede (tgWebAppData) basqa adamnıń maǵlıwmatı bolıwı múmkin
+  const nativeTG = !!(window.TelegramWebviewProxy || window.parent !== window);
+  const inTG = !!(tg && tg.platform && tg.platform !== 'unknown' && nativeTG);
   const tgv = v => { try { return inTG && tg.isVersionAtLeast(v); } catch (_) { return false; } };
   const hap = (t = 'light') => { try { if (!tgv('6.1')) return; if (t === 'sel') tg.HapticFeedback.selectionChanged(); else if (t === 'ok' || t === 'err') tg.HapticFeedback.notificationOccurred(t === 'ok' ? 'success' : 'error'); else tg.HapticFeedback.impactOccurred(t); } catch (_) {} };
 

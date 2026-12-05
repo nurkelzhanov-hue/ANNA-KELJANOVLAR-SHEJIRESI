@@ -97,12 +97,29 @@ window.Store = (() => {
     D.notifs[uid] = (nt.data || []).map(r => Object.assign({}, r.data, { id: r.id, read: r.read, at: r.data.at || Date.parse(r.created_at) }));
     imgReady = loadImages(Object.keys(D.trees)).catch(() => {});   // kútpeymiz: ekran birden shıǵadı
   }
+  // Telegram paydalanıwshısınıń ID si (tek haqıyqıy Telegram ishinde)
+  const realTG = () => !!(window.Telegram && Telegram.WebApp && Telegram.WebApp.initData && (window.TelegramWebviewProxy || window.parent !== window));
+  const curTg = () => { try { return realTG() && Telegram.WebApp.initDataUnsafe && Telegram.WebApp.initDataUnsafe.user ? String(Telegram.WebApp.initDataUnsafe.user.id) : null; } catch (_) { return null; } };
+  const markTg = () => { const t = curTg(); try { t ? localStorage.setItem('shejire.tgid', t) : localStorage.removeItem('shejire.tgid'); } catch (_) {} };
   async function load() {
     if (!configured) return D;
     sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'shejire.auth' } });
     sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') recovery = true; if (ev === 'SIGNED_OUT' && D.session) { D = blank(); location.reload(); } });
-    const { data } = await sb.auth.getSession();
-    if (data.session) { try { await hydrate(data.session); } catch (e) { loadError = errMsg(e); D = blank(); } }
+    let { data } = await sb.auth.getSession();
+    const tg = curTg();
+    // Bir qurılmada basqa Telegram akkaunt ashsa, aldınǵı adamnıń sessiyası basqa adamǵa ótip ketpesin
+    if (data.session && tg) {
+      let prev = null; try { prev = localStorage.getItem('shejire.tgid'); } catch (_) {}
+      if (prev && prev !== tg) { try { await sb.auth.signOut(); } catch (_) {} try { localStorage.removeItem('shejire.noauto'); } catch (_) {} data = { session: null }; }
+    }
+    if (data.session) {
+      try {
+        await hydrate(data.session);
+        const u = me();
+        if (tg && u && u.tg && String(u.tg.id) !== tg) { try { await sb.auth.signOut(); } catch (_) {} try { localStorage.removeItem('shejire.noauto'); } catch (_) {} D = blank(); isAdminFlag = false; }
+        else markTg();
+      } catch (e) { loadError = errMsg(e); D = blank(); }
+    }
     document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else refresh(); });
     return D;
   }
@@ -178,13 +195,13 @@ window.Store = (() => {
     if (error) throw new Error(mapAuthErr(error));
     if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('Bul email menen akkaunt burınnan bar');
     if (!data.session) return { needsConfirm: true };
-    await hydrate(data.session); startSession('email'); return { user: me() };
+    await hydrate(data.session); markTg(); startSession('email'); return { user: me() };
   }
   async function login({ email, pass }) {
     needCfg(); email = (email || '').trim().toLowerCase();
     const { data, error } = await sb.auth.signInWithPassword({ email, password: pass || '' });
     if (error) throw new Error(mapAuthErr(error));
-    await hydrate(data.session); startSession('email'); return me();
+    await hydrate(data.session); markTg(); startSession('email'); return me();
   }
   async function callTg(body) {
     const { data, error } = await sb.functions.invoke(CFG.TG_FUNCTION || 'tg-auth', { body });
@@ -202,7 +219,10 @@ window.Store = (() => {
     const { token_hash } = await callTg({ initData });
     const { data, error } = await sb.auth.verifyOtp({ token_hash, type: 'magiclink' });
     if (error) throw new Error(mapAuthErr(error));
-    await hydrate(data.session); localStorage.removeItem('shejire.noauto'); startSession('telegram'); return me();
+    await hydrate(data.session);
+    const want = curTg(), u = me();
+    if (want && u && u.tg && String(u.tg.id) !== want) { await sb.auth.signOut(); D = blank(); throw new Error('Telegram akkaunt sáykes kelmedi. Qaytadan urınıp kóriń.'); }
+    localStorage.removeItem('shejire.noauto'); markTg(); startSession('telegram'); return me();
   }
   async function linkTelegram(initData) {
     await callTg({ initData, link: true });
@@ -211,7 +231,7 @@ window.Store = (() => {
   async function logout() {
     try { await flush(); } catch (_) {}
     try { if (sb) await sb.auth.signOut(); } catch (_) {}
-    try { localStorage.setItem('shejire.noauto', '1'); } catch (_) {}
+    try { localStorage.setItem('shejire.noauto', '1'); localStorage.removeItem('shejire.tgid'); } catch (_) {}
     D = blank(); IMG = new Map(); synced = {}; pushQ = {}; isAdminFlag = false; syncedProfile = '';
   }
   async function changePass(oldP, newP) {
