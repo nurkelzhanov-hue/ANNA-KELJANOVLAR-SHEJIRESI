@@ -88,11 +88,11 @@
       row('Ashılıw animaciyası', 'Platforma ashılǵanda logotip animaciyası kórsetilsin.', UI.toggle(Store.pref('loader', true), v => Store.setPref('loader', v))));
     const work = cardH('Shejire', 'tree',
       row('Shejirem bóliminiń kórinisi', 'Ashılǵanda qaysı kórinis tursın.', UI.seg([['tree', 'Aǵash'], ['list', 'Dizim']], Store.pref('treeView', 'tree'), v => Store.setPref('treeView', v))),
-      row('Adam qosıw usılı', 'Jańa adam qosqanda baslanǵısh usıl.', UI.seg([['wizard', 'Qádembe-qádem'], ['quick', 'Bir bette']], Store.pref('addMode', 'wizard'), v => Store.setPref('addMode', v))),
+      row('Adam qosıw usılı', 'Jańa adam qosqanda baslanǵısh usıl.', UI.seg([['wizard', 'Qádem-qádem'], ['quick', 'Bir bette']], Store.pref('addMode', 'wizard'), v => Store.setPref('addMode', v))),
       row('Jıynalǵan tarmaqlar', 'Shejire aǵashındaǵı barlıq jıynalǵan tarmaqlardı ashıw.', btn('Barlıǵın ashıw', null, 'ghost sm', () => { Store.setPref('collapsed', {}); UI.toast('Barlıq tarmaqlar ashıldı'); })));
     const notif = cardH('Xabarlandırıwlar', 'bell',
       row('Tuwılǵan kúnler hám eske alıw kúnleri', '7 kún qalǵanda xabarlandırıw kórsetiledi.', UI.toggle(Store.pref('notifyBdays', true), v => { Store.setPref('notifyBdays', v); APP.refreshChrome(); })));
-    const lang = cardH('Til', 'book', row('Platforma tili', 'Barlıq menyu hám jazıwlar qaraqalpaq tilinde (latın jazıwı).', h('span', { class: 'tag' }, 'Qaraqalpaq (latın)')));
+    const lang = cardH('Til', 'book', row('Platforma tili', 'Barlıq menyu hám jazıwlar qaraqalpaq tilinde. Latın yamasa kirill jazıwın joqarıdaǵı Lat / Кир túymesi menen almastırıwǵa boladı.', h('span', { class: 'tag' }, 'Qaraqalpaq (latın)')));
     const data = cardH('Maǵlıwmatlar', 'archive',
       row('Shejireni eksport etiw', t ? `«${t.name}» — fotolar menen birge .json faylı.` : 'Aktiv shejire joq.', btn('Júklep alıw', 'download', 'sec sm', () => { if (!t) return; UI.download(`shejire-${UI.norm(t.name).replace(/[^a-z0-9]+/g, '-')}.json`, JSON.stringify(Store.exportTree(t))); UI.toast('Fayl tayarlandı'); }, { disabled: !t || null })),
       row('Fayldan júklew', 'Eksport etilgen faylı jańa shejire bolıp qosıladı.', btn('Júklew', 'upload', 'ghost sm', PAGES.importFile)),
@@ -104,7 +104,7 @@
     const about = cardH('Platforma haqqında', 'info', h('div', { style: { padding: '6px 20px 20px', display: 'grid', gap: '10px' } },
       h('p', { class: 'muted', style: { margin: 0, lineHeight: 1.6 } }, 'SHEJIRE — Qaraqalpaq xalqınıń ata-babalar tariyxın, milliy naǵısların hám shańaraq miyrasın sanlı túrde saqlawǵa arnalǵan platforma.'),
       h('p', { class: 'muted', style: { margin: 0 } }, 'Versiya 2.0 · Maǵlıwmatlar serverde qorǵalıp saqlanadı'),
-      h('p', { style: { margin: 0, fontSize: '11px', letterSpacing: '.2em', color: 'var(--muted)' } }, 'BY KELJANOV NURMUXAMMEDDIN')));
+      h('p', { style: { margin: 0, fontSize: '11px', letterSpacing: '.2em', color: 'var(--muted)' } }, 'Avtorı: Keljanov Nurmuxammeddin')));
     return h('div', { class: 'page' }, head('Sazlawlar', 'Sazlawlar', 'Platformanıń kórinisi, xabarlandırıwlar hám maǵlıwmatlar.'),
       h('div', { class: 'grid', style: { maxWidth: '920px' } }, look, work, notif, lang, data, about));
   };
@@ -223,7 +223,7 @@
     const fo = UI.field('Házirgi parol', old), fn = UI.field('Jańa parol', nw), fn2 = UI.field('Jańa paroldı qaytalań', nw2);
     const passCard = cardH('Parol', 'lock', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '14px' } },
       u.hash ? [u.passChangedAt ? h('p', { class: 'muted', style: { margin: 0 } }, `Sońǵı ret ózgertilgen: ${UI.timeAgo(u.passChangedAt)}`) : null, fo, h('div', { class: 'frow' }, fn, fn2),
-        h('div', null, btn('Paroldi ózgertiw', 'check', 'pri', async () => {
+        h('div', null, btn('Paroldı ózgertiw', 'check', 'pri', async () => {
           [fo, fn, fn2].forEach(f => f.setError(''));
           if (nw.value !== nw2.value) return fn2.setError('Paroller sáykes emes');
           try { await Store.changePass(old.value, nw.value); old.value = nw.value = nw2.value = ''; UI.toast('Parol ózgertildi'); } catch (e) { (/házirgi/i.test(e.message) ? fo : fn).setError(e.message); }

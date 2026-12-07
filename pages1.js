@@ -26,8 +26,8 @@
     const name = UI.input({ autocomplete: 'name', placeholder: 'Mısalı: Nurmuxammeddin Keljanov' });
     const email = UI.input({ type: 'email', autocomplete: 'email', placeholder: 'email@gmail.com', inputmode: 'email' });
     const pass = UI.input({ type: 'password', autocomplete: isReg ? 'new-password' : 'current-password', placeholder: isReg ? 'Keminde 8 belgi' : 'Parolıńız' });
-    const pass2 = UI.input({ type: 'password', autocomplete: 'new-password', placeholder: 'Paroldi qaytalań' });
-    const fName = UI.field('Atı-familiyańız', name, { req: true }), fEmail = UI.field('Email', email, { req: true }), fPass = UI.field('Parol', pass, { req: true }), fPass2 = UI.field('Paroldi tastıyıqlań', pass2, { req: true });
+    const pass2 = UI.input({ type: 'password', autocomplete: 'new-password', placeholder: 'Paroldı qaytalań' });
+    const fName = UI.field('Atı-familiyańız', name, { req: true }), fEmail = UI.field('Email', email, { req: true }), fPass = UI.field('Parol', pass, { req: true }), fPass2 = UI.field('Paroldı tastıyıqlań', pass2, { req: true });
     const submit = h('button', { class: 'btn pri full', type: 'submit' }, isReg ? 'Dizimnen ótiw' : 'Kiriw');
     const done = () => { APP.applyTheme(); const nx = sessionStorage.getItem('shejire.next'); sessionStorage.removeItem('shejire.next'); if (nx && !/login|register/.test(nx)) location.hash = nx; else { location.hash = '#/'; } APP.route(); };
     const form = h('form', { novalidate: true, onsubmit: async e => {
@@ -96,9 +96,9 @@
       h('span', { class: 'ibtn', html: ic(icon), style: { color: 'var(--gold)' } }), h('b', { style: { fontSize: '17px' } }, title), h('span', { class: 'muted', style: { lineHeight: 1.55 } }, text));
     return h('div', { class: 'page' },
       h('div', { class: 'hero', style: { marginBottom: '24px' } }, h('div', { class: 'orn-v dark' }), h('div', { html: ORN.rays('rays') }), h('div', { html: ORN.emblem('hemb') }),
-        h('div', { class: 'txt' }, h('div', { class: 'eb' }, 'Baslaw'), h('h1', null, 'Birinshi shejireńizdi ', h('em', null, 'dúziń')), h('p', null, 'Ata-babalarıńızdan baslap, shańaraq aǵzaların, fotosuwretlerdi hám tariyxıy waqıyalardı bir jerge jıynań.'))),
+        h('div', { class: 'txt' }, h('div', { class: 'eb' }, 'Baslaw'), h('h1', null, 'Birinshi shejireńizdi ', h('em', null, 'dúziń')), h('p', null, 'Ata-babalarıńızdan baslap, shańaraq aǵzaların, fotosúwretlerdi hám tariyxıy waqıyalardı bir jerge jıynań.'))),
       h('div', { class: 'grid g2' },
-        opt('build', 'Bos shejire', 'Jańa shejireni nolden baslap dúziń hám adamlardı birim-birim qosıń.', PAGES.newTreeModal),
+        opt('build', 'Bos shejire', 'Jańa shejireni nólden baslap dúziń hám adamlardı birin-birin qosıń.', PAGES.newTreeModal),
         opt('upload', 'Fayldan júklew', 'Aldın eksport etilgen SHEJIRE faylın (.json) júklep alıń.', importFile)));
   };
 
@@ -481,7 +481,7 @@
     g.restore();
     const d = new Date();
     g.fillStyle = V('--muted'); g.font = '600 12px Inter, sans-serif';
-    g.fillText(`${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()} · ${Object.keys(t.people).length} adam · SHEJIRE · BY KELJANOV NURMUXAMMEDDIN`, W / 2, H - 30);
+    g.fillText(`${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()} · ${Object.keys(t.people).length} adam · SHEJIRE · Avtorı: Keljanov Nurmuxammeddin`, W / 2, H - 30);
     cv.toBlob(b => {
       if (!b) return UI.toast('Súwret jasalmadı', 'err');
       const url = URL.createObjectURL(b), file = (() => { try { return new File([b], 'shejire.png', { type: 'image/png' }); } catch (_) { return null; } })();
@@ -636,7 +636,7 @@
           kv.length ? h('div', { class: 'kv' }, kv.map(([a, b]) => h('div', null, h('span', null, a), h('b', null, b)))) : null,
           p.bio ? h('div', { class: 'card pad' }, h('div', { class: 'sec-h' }, h('h2', { style: { fontSize: '22px' } }, 'Ómirbayanı')), h('div', { class: 'prose' }, p.bio)) : null,
           p.extra ? h('div', { class: 'card pad' }, h('div', { class: 'sec-h' }, h('h2', { style: { fontSize: '22px' } }, 'Qosımsha maǵlıwmat')), h('div', { class: 'prose' }, p.extra)) : null,
-          photos.length ? h('div', { class: 'card pad' }, h('div', { class: 'sec-h' }, h('h2', { style: { fontSize: '22px' } }, 'Fotosuwretler'), h('a', { href: '#/photos' }, 'Arxiv')), h('div', { class: 'pgrid' }, photos.slice(0, 8).map(ph => h('button', { class: 'ph-item', onclick: () => PAGES.lightbox(t, ph.id) }, h('img', { src: Store.imgSrc(ph.img), alt: ph.caption || '' }))))) : null,
+          photos.length ? h('div', { class: 'card pad' }, h('div', { class: 'sec-h' }, h('h2', { style: { fontSize: '22px' } }, 'Fotosúwretler'), h('a', { href: '#/photos' }, 'Arxiv')), h('div', { class: 'pgrid' }, photos.slice(0, 8).map(ph => h('button', { class: 'ph-item', onclick: () => PAGES.lightbox(t, ph.id) }, h('img', { src: Store.imgSrc(ph.img), alt: ph.caption || '' }))))) : null,
           evs.length ? h('div', { class: 'card pad' }, h('div', { class: 'sec-h' }, h('h2', { style: { fontSize: '22px' } }, 'Waqıyalar'), h('a', { href: '#/events' }, 'Barlıǵı')), evs.map(e => h('div', { class: 'pcard' }, h('span', { class: 'ibtn', html: ic('cal'), style: { color: 'var(--gold)' } }), h('span', { class: 't' }, h('b', null, e.title), h('small', null, [ENG.fd(e.date), e.place].filter(Boolean).join(' · ')))))) : null,
           srcs.length ? h('div', { class: 'card pad' }, h('div', { class: 'sec-h' }, h('h2', { style: { fontSize: '22px' } }, 'Derekler')), srcs.map(s => h('div', { class: 'pcard' }, h('span', { class: 'ibtn', html: ic('doc'), style: { color: 'var(--gold)' } }), h('span', { class: 't' }, h('b', null, s.title), h('small', null, s.type))))) : null),
         h('div', { class: 'grid' }, side,

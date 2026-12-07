@@ -128,8 +128,8 @@
     draw();
     const p = editId && t.people[editId];
     return h('div', { class: 'page' },
-      head(editId ? 'Ózgertiw' : 'Shejire dúziw', editId ? FN(p) : 'Jańa shańaraq aǵzası', editId ? 'Maǵlıwmatlardı jańalap, «Saqlaw» túymesin basıń.' : 'Qádembe-qádem toltırıń yamasa barlıǵın bir bette tez qosıń.',
-        editId ? [] : [UI.seg([['wizard', 'Qádembe-qádem'], ['quick', 'Bir bette']], mode, v => { mode = v; Store.setPref('addMode', v); step = 0; draw(); })]),
+      head(editId ? 'Ózgertiw' : 'Shejire dúziw', editId ? FN(p) : 'Jańa shańaraq aǵzası', editId ? 'Maǵlıwmatlardı jańalap, «Saqlaw» túymesin basıń.' : 'Qádem-qádem toltırıń yamasa barlıǵın bir bette tez qosıń.',
+        editId ? [] : [UI.seg([['wizard', 'Qádem-qádem'], ['quick', 'Bir bette']], mode, v => { mode = v; Store.setPref('addMode', v); step = 0; draw(); })]),
       box);
   }
   PAGES.add = ctx => addPage(ctx, null);
@@ -153,12 +153,12 @@
       grid.replaceChildren(...items.map(ph => h('button', { class: 'ph-item', onclick: () => PAGES.lightbox(t, ph.id, draw) },
         h('img', { src: Store.imgSrc(ph.img) || undefined, 'data-ref': ph.img, alt: ph.caption || 'Foto', loading: 'lazy', decoding: 'async' }),
         (ph.caption || ph.year) ? h('div', { class: 'cap' }, ph.year ? h('small', null, ph.year + '-jıl') : null, ph.caption || '') : null)));
-      if (!items.length) grid.append(h('div', { class: 'card empty', style: { gridColumn: '1/-1' } }, h('div', { html: ic('archive', 'emblem') }), h('h3', null, t.photos.length ? 'Hesh nárse tabılmadı' : 'Arxiv ele bos'), h('p', null, 'Shańaraq fotosuwretlerin, hújjetlerdiń súwretlerin júklep, adamlardı belgileń.')));
+      if (!items.length) grid.append(h('div', { class: 'card empty', style: { gridColumn: '1/-1' } }, h('div', { html: ic('archive', 'emblem') }), h('h3', null, t.photos.length ? 'Hesh nárse tabılmadı' : 'Arxiv ele bos'), h('p', null, 'Shańaraq fotosúwretlerin, hújjetlerdiń súwretlerin júklep, adamlardı belgileń.')));
     }
     [q, sort].forEach(e => e.addEventListener('input', draw));
     draw();
     return h('div', { class: 'page' },
-      head('Foto arxiv', 'Shańaraq fotoları', 'Eski hám jańa fotosuwretler, hújjetler. Hár fotoda adamlardı belgilep, jılın kórsetiń.', [can('add') ? btn('Foto qosıw', 'upload', 'pri', () => uploadFlow(t, draw)) : null]),
+      head('Foto arxiv', 'Shańaraq fotoları', 'Eski hám jańa fotosúwretler, hújjetler. Hár fotoda adamlardı belgilep, jılın kórsetiń.', [can('add') ? btn('Foto qosıw', 'upload', 'pri', () => uploadFlow(t, draw)) : null]),
       h('div', { class: 'arch' }, h('div', { class: 'orn-v beje' }), h('div', { class: 'arch-in' },
         h('div', { class: 'toolbar' }, q, whoPick, sort, pcount), grid)));
   };

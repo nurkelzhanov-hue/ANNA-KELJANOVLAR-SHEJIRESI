@@ -251,7 +251,7 @@ window.APP = (() => {
   function setupScreen() {
     $('#loader') && $('#loader').remove();
     $('#app').replaceChildren(h('div', { class: 'page' }, h('div', { class: 'card empty' }, h('div', { html: ORN.emblem() }), h('h3', null, 'Server sazlanbaǵan'),
-      h('p', null, 'config.js faylına Supabase SUPABASE_URL hám SUPABASE_ANON_KEY jazıń (README-dagi 1-3 qádemler).'))));
+      h('p', null, 'config.js faylına Supabase SUPABASE_URL hám SUPABASE_ANON_KEY mánislerin jazıń (README faylındaǵı 1–3 qádemlerdi orınlań).'))));
   }
   function recoveryModal() {
     const a = UI.input({ type: 'password', autocomplete: 'new-password', placeholder: 'Keminde 8 belgi' }); const f = UI.field('Jańa parol', a);

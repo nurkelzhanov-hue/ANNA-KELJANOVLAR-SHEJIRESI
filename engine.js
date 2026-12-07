@@ -114,7 +114,7 @@ window.ENG = (() => {
       case 'sib': {
         const older = isOlder(t, F, s.to, s.from);
         if (to.sex === 'm') return older ? 'aǵası' : 'inisi';
-        if (older) return 'ápkesi';
+        if (older) return 'úlken apası';
         return from.sex === 'm' ? 'qarındası' : 'sińlisi';
       }
     }
@@ -148,8 +148,14 @@ window.ENG = (() => {
     if (S === 'sib,sp') { const o = isOlder(t, F, st[0].to, st[0].from); return fem(st[0].to) ? (o ? 'jezdesi' : 'kúyew balası') : (o ? 'jeńgesi' : 'kelini'); }
     if (S === 'sp,up') return to.sex === 'm' ? 'qayın atası' : 'qayın enesi';
     if (S === 'sp,sib' && to.sex === 'm') return isOlder(t, F, st[1].to, st[1].from) ? 'qayın aǵası' : 'qayın inisi';
-    if (S === 'sib,down' && fem(st[0].to)) return 'jiyeni';
-    if (S === 'up,sib' && fem(st[0].to) && to.sex === 'm') return 'nagashı aǵası';
+    if (S === 'sib,down') return fem(st[0].to) ? 'jiyeni' : (to.sex === 'm' ? 'inisi' : 'sińlisi');   // apa-sińlisiniń balası: jiyeni; aǵa-inisiniń balası: inisi / sińlisi
+    if (S === 'up,sib,down' && fem(st[0].to) && fem(st[1].to)) return 'bólesi';                      // eki qız tuwısqannıń balaları bir-birine bóle
+    if (S === 'up,sib') {                       // ata-ananıń tuwısqanları
+      const fa = !fem(st[0].to);
+      if (fa) return to.sex === 'm' ? 'ájaǵası' : 'ájapası';   // ákesiniń aǵa-inisi / apa-sińlisi
+      if (to.sex === 'm') return 'dayısı';                      // anasınıń aǵa-inisi
+      return null;
+    }
     return null;
   }
   function relText(t, F, a, b) {
