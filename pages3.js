@@ -35,7 +35,7 @@
     // email qosıw (Telegram akkaunt ushın)
     let emailCard = null;
     if (!u.email) {
-      const em = UI.input({ type: 'email', placeholder: 'email@gmail.com' }), pw = UI.input({ type: 'password', placeholder: 'Keminde 8 belgi' });
+      const em = UI.input({ type: 'email', placeholder: 'email@gmail.com' }), pw = UI.input({ type: 'password', placeholder: 'Keminde 10 belgi: hárip hám san' });
       const fe = UI.field('Email', em), fp = UI.field('Parol', pw);
       emailCard = h('div', { class: 'card pad', style: { display: 'grid', gap: '14px' } }, h('h2', { style: { margin: 0, fontFamily: 'var(--serif)', fontSize: '24px' } }, 'Email arqalı kiriw'),
         h('p', { class: 'muted', style: { margin: 0 } }, 'Email hám parol qossańız, saytqa Telegramsız da kire alasız.'),
@@ -219,7 +219,7 @@
      ===================================================================== */
   PAGES.security = () => {
     const u = Store.me(), t = Store.activeTree();
-    const old = UI.input({ type: 'password', autocomplete: 'current-password' }), nw = UI.input({ type: 'password', autocomplete: 'new-password', placeholder: 'Keminde 8 belgi' }), nw2 = UI.input({ type: 'password', autocomplete: 'new-password' });
+    const old = UI.input({ type: 'password', autocomplete: 'current-password' }), nw = UI.input({ type: 'password', autocomplete: 'new-password', placeholder: 'Keminde 10 belgi: hárip hám san' }), nw2 = UI.input({ type: 'password', autocomplete: 'new-password' });
     const fo = UI.field('Házirgi parol', old), fn = UI.field('Jańa parol', nw), fn2 = UI.field('Jańa paroldı qaytalań', nw2);
     const passCard = cardH('Parol', 'lock', h('div', { style: { padding: '4px 20px 20px', display: 'grid', gap: '14px' } },
       u.hash ? [u.passChangedAt ? h('p', { class: 'muted', style: { margin: 0 } }, `Sońǵı ret ózgertilgen: ${UI.timeAgo(u.passChangedAt)}`) : null, fo, h('div', { class: 'frow' }, fn, fn2),

@@ -2,6 +2,9 @@
 <html lang="kaa" data-theme="dark">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-zPSZvq/XtHGAgwNP9xYpEicOx9cUg+vgw2ADoZUb7JY=' https://cdn.jsdelivr.net https://telegram.org; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; manifest-src 'self'; media-src 'none'; worker-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <script src="guard.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e0c0b">
   <title>SHEJIRE — Qaraqalpaq miyras platforması</title>
@@ -45,6 +48,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
   <script src="config.js"></script>
+  <script src="safe.js"></script>
   <script src="script.js"></script>
   <script src="orn.js"></script>
   <script src="store.js"></script>

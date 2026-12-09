@@ -13,6 +13,7 @@
     let data;
     try { data = await Store.admin.overview(); }
     catch (e) { return h('div', { class: 'page' }, h('div', { class: 'card empty' }, h('h3', null, 'Júklenbedi'), h('p', null, e.message))); }
+    let audit = []; try { audit = await Store.admin.audit(); } catch (_) { audit = null; }   // security.sql ornatılmaǵan bolsa kórsetilmeydi
     const me = Store.me(), fail = e => UI.toast(e.message || String(e), 'err');
     const act = async fn => { try { await fn(); APP.rerender(); } catch (e) { fail(e); } };
     let q = '';
@@ -51,10 +52,20 @@
     search.addEventListener('input', () => { q = search.value; draw(); });
     draw();
     const table = (cols, body) => h('div', { class: 'card', style: { overflowX: 'auto' } }, h('table', { class: 'ltable' }, h('thead', null, h('tr', null, cols.map(c => h('th', null, c)))), body));
+    const auditRow = a => h('tr', { style: { cursor: 'default' } },
+      h('td', null, new Date(a.at).toLocaleString('ru-RU')),
+      h('td', null, a.who || '—'),
+      h('td', null, h('b', null, a.action), h('div', { class: 'muted', style: { fontSize: '12px', overflowWrap: 'anywhere' } }, [a.detail && a.detail.key, a.detail && a.detail.name, a.target].filter(Boolean).join(' · '))));
+    const auditBlock = () => {
+      if (!audit) return null;
+      const body = h('tbody', null, ...(audit.length ? audit.map(auditRow) : [h('tr', null, h('td', { colspan: 3 }, h('span', { class: 'muted' }, 'Házirshe jazıw joq')))]));
+      return h('div', { class: 'grid' }, h('h2', { style: { margin: '16px 0 0', fontFamily: 'var(--serif)' } }, 'Sońǵı háreketler'), table(['Waqıt', 'Kim', 'Háreket'], body));
+    };
     return h('div', { class: 'page' },
       head('Admin', 'Admin paneli', 'Barlıq paydalanıwshılar hám shejireler. Bul bólim tek sizge kórinedi.', [btn('Fayldan shejire júklew', 'upload', 'sec', PAGES.importFile)]),
       h('div', { class: 'grid' }, stats, search,
         h('h2', { style: { margin: '8px 0 0', fontFamily: 'var(--serif)' } }, 'Paydalanıwshılar'), table(['Paydalanıwshı', 'Dizimnen ótken', 'Shejire', ''], uBody),
-        h('h2', { style: { margin: '16px 0 0', fontFamily: 'var(--serif)' } }, 'Shejireler'), table(['Shejire', 'Mazmunı', 'Jańalanǵan', ''], tBody)));
+        h('h2', { style: { margin: '16px 0 0', fontFamily: 'var(--serif)' } }, 'Shejireler'), table(['Shejire', 'Mazmunı', 'Jańalanǵan', ''], tBody),
+        auditBlock()));
   };
 })();

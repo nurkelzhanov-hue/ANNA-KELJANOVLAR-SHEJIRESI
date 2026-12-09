@@ -62,7 +62,8 @@ window.Store = (() => {
   const treeSig = t => JSON.stringify([t.name, treeData(t)]);
 
   function addTreeRow(r) {
-    const t = Object.assign({ people: {}, photos: [], events: [], sources: [], log: [], privacy: 'private', link: null }, r.data || {},
+    let dd = {}; try { dd = Safe.tree(Object.assign({ name: r.name }, r.data || {})); delete dd.name; } catch (_) { dd = {}; }
+    const t = Object.assign({ people: {}, photos: [], events: [], sources: [], log: [], privacy: 'private', link: null }, dd,
       { id: r.id, name: r.name, ownerId: r.owner_id, createdAt: Date.parse(r.created_at), updatedAt: Date.parse(r.updated_at), members: [], grants: [], _role: r.role, _myPersons: r.my_persons || [] });
     D.trees[t.id] = t; synced[t.id] = treeSig(t); return t;
   }
@@ -161,7 +162,7 @@ window.Store = (() => {
     if (changed) { imgReady = loadImages(Object.keys(D.trees)).catch(() => {}); listeners.forEach(f => f()); }
     return changed;
   }
-  function addTreeRowDry(r) { return Object.assign({ people: {}, photos: [], events: [], sources: [], log: [], privacy: 'private', link: null }, r.data || {}); }
+  function addTreeRowDry(r) { let dd = {}; try { dd = Safe.tree(Object.assign({ name: r.name }, r.data || {})); delete dd.name; } catch (_) {} return Object.assign({ people: {}, photos: [], events: [], sources: [], log: [], privacy: 'private', link: null }, dd); }
 
   /* ---------- Súwretler ---------- */
   async function putImg(dataUrl, treeId) {
@@ -175,7 +176,7 @@ window.Store = (() => {
     return id;
   }
   async function delImg(id) { if (!id || !String(id).startsWith('im_')) return; IMG.delete(id); try { await sb.from('images').delete().eq('id', id); } catch (_) {} }
-  const imgSrc = ref => !ref ? null : String(ref).startsWith('im_') ? (IMG.get(ref) || null) : ref;
+  const imgSrc = ref => !ref ? null : String(ref).startsWith('im_') ? (IMG.get(ref) || null) : (Safe.imgRef(String(ref)) || null);
 
   /* ---------- Akkaunt ---------- */
   const me = () => D.session && D.users[D.session.uid] || null;
@@ -190,7 +191,7 @@ window.Store = (() => {
     needCfg(); email = (email || '').trim().toLowerCase(); name = (name || '').trim();
     if (!name) throw new Error('Atıńızdı jazıń');
     if (!emailOk(email)) throw new Error('Email nadurıs jazılǵan');
-    if ((pass || '').length < 8) throw new Error('Parol keminde 8 belgiden turıwı kerek');
+    if (!Safe.passOk(pass) || Safe.passWeak(pass)) throw new Error(Safe.PASS_MSG);
     const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { name }, emailRedirectTo: location.origin + location.pathname } });
     if (error) throw new Error(mapAuthErr(error));
     if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) throw new Error('Bul email menen akkaunt burınnan bar');
@@ -236,13 +237,13 @@ window.Store = (() => {
   }
   async function changePass(oldP, newP) {
     const u = me();
-    if ((newP || '').length < 8) throw new Error('Jańa parol keminde 8 belgiden turıwı kerek');
+    if (!Safe.passOk(newP) || Safe.passWeak(newP)) throw new Error(Safe.PASS_MSG);
     if (u.email) { const { error } = await sb.auth.signInWithPassword({ email: u.email, password: oldP || '' }); if (error) throw new Error('Házirgi parol qáte'); }
     const { error } = await sb.auth.updateUser({ password: newP }); if (error) throw new Error(mapAuthErr(error));
     u.passChangedAt = Date.now(); save();
   }
   async function setNewPass(newP) {
-    if ((newP || '').length < 8) throw new Error('Parol keminde 8 belgiden turıwı kerek');
+    if (!Safe.passOk(newP) || Safe.passWeak(newP)) throw new Error(Safe.PASS_MSG);
     const { error } = await sb.auth.updateUser({ password: newP }); if (error) throw new Error(mapAuthErr(error)); recovery = false;
   }
   async function resetPassword(email) {
@@ -252,7 +253,7 @@ window.Store = (() => {
   async function setEmail(email, pass) {
     email = (email || '').trim().toLowerCase();
     if (!emailOk(email)) throw new Error('Email nadurıs jazılǵan');
-    if ((pass || '').length < 8) throw new Error('Parol keminde 8 belgiden turıwı kerek');
+    if (!Safe.passOk(pass) || Safe.passWeak(pass)) throw new Error(Safe.PASS_MSG);
     const { error } = await sb.auth.updateUser({ email, password: pass }, { emailRedirectTo: location.origin + location.pathname });
     if (error) throw new Error(mapAuthErr(error));
     return { pending: true };
@@ -432,6 +433,7 @@ window.Store = (() => {
   const rpc = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw new Error(errMsg(error)); return data; };
   const admin = {
     overview: () => rpc('admin_overview'),
+    audit: () => rpc('admin_audit', { p_limit: 60 }),
     setBlocked: (uid, b) => rpc('admin_set_blocked', { p_user: uid, p_blocked: b }),
     deleteUser: uid => rpc('admin_delete_user', { p_user: uid }),
     setOwner: (tid, uid) => rpc('admin_set_owner', { p_tree: tid, p_user: uid }),
@@ -463,10 +465,12 @@ window.Store = (() => {
   }
   async function importTree(pkg) {
     if (!pkg || pkg.format !== 'shejire' || !pkg.tree) throw new Error('Bul SHEJIRE faylı emes');
-    const u = me(), t = JSON.parse(JSON.stringify(pkg.tree));
+    if (JSON.stringify(pkg).length > 40e6) throw new Error('Fayl júdá úlken');
+    const u = me(), t = Safe.tree(pkg.tree);
     Object.assign(t, { id: rid('t_'), ownerId: u.id, members: [], grants: [], log: [], createdAt: Date.now(), photos: t.photos || [], events: t.events || [], sources: t.sources || [], updatedAt: Date.now() });
     delete t._viewOnly;
-    const imgs = pkg.images || {}; const keep = {};
+    const imgs = {}; const rawImgs = pkg.images && typeof pkg.images === 'object' ? pkg.images : {}; const keep = {};
+    for (const k of Object.keys(rawImgs).slice(0, 600)) { if (!/^im_[\w-]{3,60}$/.test(k)) continue; const clean = await Safe.reencode(rawImgs[k]); if (clean) imgs[k] = clean; }   // haqıyqıy súwret ekenin tekseredi
     Object.values(t.people).forEach(p => { if (p.photo && imgs[p.photo]) keep[p.photo] = 1; });
     t.photos.forEach(p => { if (p.img && imgs[p.img]) keep[p.img] = 1; });
     D.trees[t.id] = t; log(t, 'Fayldan júklendi', t.name);
@@ -500,10 +504,11 @@ window.Store = (() => {
       const ds = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
       txt = await new Response(ds).text();
     } else txt = new TextDecoder().decode(bytes);
+    if (txt.length > 8e6) throw new Error('Silteme júdá úlken');
     const pkg = JSON.parse(txt);
-    if (pkg.format !== 'shejire') throw new Error('Silteme buzılǵan');
-    pkg.tree._viewOnly = true;
-    return pkg.tree;
+    if (!pkg || pkg.format !== 'shejire' || !pkg.tree) throw new Error('Silteme buzılǵan');
+    const tr = Safe.tree(pkg.tree); tr._viewOnly = true;
+    return tr;
   }
 
   return {

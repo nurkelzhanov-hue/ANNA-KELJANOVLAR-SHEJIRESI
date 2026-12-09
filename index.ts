@@ -17,7 +17,8 @@ async function hmac(key: ArrayBuffer | Uint8Array, msg: string) {
 }
 const hex = (u: Uint8Array) => [...u].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-async function verify(initData: string, bot: string) {
+async function verify(initData: string, bot: string, maxAge = 3600) {
+  if (initData.length > 4096) throw new Error("Telegram maǵlıwmatı jaramsız");
   const p = new URLSearchParams(initData);
   const hash = p.get("hash");
   if (!hash) throw new Error("hash joq");
@@ -29,7 +30,7 @@ async function verify(initData: string, bot: string) {
   let diff = 0;
   for (let i = 0; i < calc.length; i++) diff |= calc.charCodeAt(i) ^ hash.charCodeAt(i);
   if (diff) throw new Error("Telegram maǵlıwmatı jaramsız");
-  if (Date.now() / 1000 - Number(p.get("auth_date") || 0) > 3600) throw new Error("Telegram sessiyası eskirgen, qayta ashıń");
+  if (Date.now() / 1000 - Number(p.get("auth_date") || 0) > maxAge) throw new Error("Telegram sessiyası eskirgen, qayta ashıń");
   return JSON.parse(p.get("user") || "{}");
 }
 
@@ -37,7 +38,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const { initData, link } = await req.json();
-    const user = await verify(initData || "", Deno.env.get("BOT_TOKEN")!);
+    const user = await verify(typeof initData === "string" ? initData : "", Deno.env.get("BOT_TOKEN")!, link ? 600 : 3600);
     if (!user.id) throw new Error("Telegram paydalanıwshısı tabılmadı");
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
       auth: { persistSession: false },
@@ -67,7 +68,8 @@ Deno.serve(async (req) => {
       const { data, error } = await sb.auth.admin.createUser({
         email: `tg${user.id}@telegram.shejire.example`,
         email_confirm: true,
-        user_metadata: { name: fullName, telegram: true },
+        app_metadata: { tg: "1" },
+        user_metadata: { name: fullName.slice(0, 120), telegram: true },
       });
       if (error) throw error;
       uid = data.user.id;

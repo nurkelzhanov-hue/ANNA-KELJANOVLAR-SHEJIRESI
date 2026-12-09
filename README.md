@@ -6,6 +6,8 @@ Aldınǵı versiyada barlıq maǵlıwmat **bir brauzerdiń ishinde** turatuǵın
 - `site/` — GitHub Pages-qa júklenetuǵın sayt (tek usı papka).
 - `supabase/schema.sql` — baza (kesteler, ruxsatlar, admin).
 - `supabase/functions/tg-auth/` — Telegram arqalı kiriw.
+- `supabase/security.sql` — qáwipsizlik qosımshası (schema.sql dan keyin Run).
+- `SECURITY.md` — qáwipsizlik qollanbası.
 - `private/keljanov-seed.shejire.json` — Keljanovlar shejiresi (fotolar menen). **GitHub-qa JÚKLEMEŃ.**
 
 ## Ornatıw (bir ret)

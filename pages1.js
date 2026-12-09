@@ -25,7 +25,7 @@
     const isReg = mode === 'register';
     const name = UI.input({ autocomplete: 'name', placeholder: 'Mısalı: Nurmuxammeddin Keljanov' });
     const email = UI.input({ type: 'email', autocomplete: 'email', placeholder: 'email@gmail.com', inputmode: 'email' });
-    const pass = UI.input({ type: 'password', autocomplete: isReg ? 'new-password' : 'current-password', placeholder: isReg ? 'Keminde 8 belgi' : 'Parolıńız' });
+    const pass = UI.input({ type: 'password', autocomplete: isReg ? 'new-password' : 'current-password', placeholder: isReg ? 'Keminde 10 belgi: hárip hám san' : 'Parolıńız' });
     const pass2 = UI.input({ type: 'password', autocomplete: 'new-password', placeholder: 'Paroldı qaytalań' });
     const fName = UI.field('Atı-familiyańız', name, { req: true }), fEmail = UI.field('Email', email, { req: true }), fPass = UI.field('Parol', pass, { req: true }), fPass2 = UI.field('Paroldı tastıyıqlań', pass2, { req: true });
     const submit = h('button', { class: 'btn pri full', type: 'submit' }, isReg ? 'Dizimnen ótiw' : 'Kiriw');
@@ -35,7 +35,7 @@
       [fName, fEmail, fPass, fPass2].forEach(f => f.setError(''));
       if (isReg && !name.value.trim()) return fName.setError('Atıńızdı jazıń');
       if (!Store.emailOk(email.value.trim())) return fEmail.setError('Email nadurıs jazılǵan');
-      if (isReg && pass.value.length < 8) return fPass.setError('Parol keminde 8 belgiden turıwı kerek');
+      if (isReg && (!Safe.passOk(pass.value) || Safe.passWeak(pass.value))) return fPass.setError(Safe.PASS_MSG);
       if (isReg && pass.value !== pass2.value) return fPass2.setError('Paroller sáykes emes');
       submit.disabled = true; submit.textContent = 'Tekserilip atır…';
       try {

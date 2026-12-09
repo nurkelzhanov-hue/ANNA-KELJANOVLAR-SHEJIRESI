@@ -275,7 +275,7 @@
       list.replaceChildren(...items.map(x => { const ty = SRC_TYPES.find(y => y[0] === x.type) || SRC_TYPES[5];
         return h('div', { class: 'card src' }, h('span', { class: 'si', html: ic(ty[2]) }),
           h('div', { class: 't' }, h('b', null, x.title), h('small', null, [ty[1], x.who, x.date && ENG.fd(x.date)].filter(Boolean).join(' · ')), x.note ? h('p', null, x.note) : null,
-            x.url ? h('a', { href: x.url, target: '_blank', rel: 'noopener', style: { fontSize: '13px', fontWeight: 700 } }, 'Siltemeni ashıw') : null,
+            Safe.url(x.url) ? h('a', { href: Safe.url(x.url), target: '_blank', rel: 'noopener noreferrer', style: { fontSize: '13px', fontWeight: 700 } }, 'Siltemeni ashıw') : null,
             (x.people || []).length ? h('div', { class: 'chips', style: { marginTop: '10px' } }, x.people.filter(id => t.people[id]).map(id => h('a', { class: 'chip', href: '#/person/' + id, style: { textDecoration: 'none', color: 'inherit' } }, UI.avatar(t.people[id], 26), SN(t.people[id])))) : null),
           can('edit') ? h('div', { class: 'a' }, h('button', { class: 'ibtn', style: { width: '36px', height: '36px' }, 'aria-label': 'Ózgertiw', html: ic('edit'), onclick: () => srcModal(t, x, draw) }),
             h('button', { class: 'ibtn', style: { width: '36px', height: '36px', color: 'var(--danger)' }, 'aria-label': 'Óshiriw', html: ic('trash'), onclick: async () => { if (await UI.confirm('Derek óshirilsin be?', { ok: 'Óshiriw' })) { await Store.deleteItem(t, 'sources', x.id, 'derek'); draw(); } } })) : null); }));
@@ -299,7 +299,7 @@
       actions: [{ label: 'Biykarlaw', kind: 'ghost', onClick: c => c() }, { label: 'Saqlaw', kind: 'pri', onClick: c => {
         if (!title.value.trim()) return fT.setError('Derektiń atın jazıń');
         if (url.value.trim() && !/^https?:\/\//.test(url.value.trim())) return fU.setError('Silteme https:// penen baslanıwı kerek');
-        Store.saveItem(t, 'sources', { id: x ? x.id : undefined, title: title.value.trim(), type: type.value, who: who.value.trim(), date: date.getValue(), url: url.value.trim(), note: note.value.trim(), people: ppl.getValue() }, 'derek');
+        Store.saveItem(t, 'sources', { id: x ? x.id : undefined, title: title.value.trim(), type: type.value, who: who.value.trim(), date: date.getValue(), url: Safe.url(url.value), note: note.value.trim(), people: ppl.getValue() }, 'derek');
         c(); UI.toast('Derek saqlandı'); after();
       } }] });
   }
